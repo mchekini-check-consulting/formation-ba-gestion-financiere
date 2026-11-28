@@ -217,6 +217,8 @@ describe('US-30 Générer les écritures comptables des opérations bancaires', 
         genereePar: 'Lucie Bernard',
         exportee: false,
         aJour: true,
+        modifieeLe: null,
+        modifieePar: null,
         lignes: [
           { numeroCompte: '607', libelleCompte: 'Achats de marchandises', libelle: 'PRLV SEPA EDF', debit: 155.33, credit: 0 },
           { numeroCompte: '44566', libelleCompte: null, libelle: 'PRLV SEPA EDF – TVA 20 %', debit: 31.07, credit: 0 },
