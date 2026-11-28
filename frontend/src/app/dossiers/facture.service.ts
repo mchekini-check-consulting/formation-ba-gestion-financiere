@@ -159,7 +159,8 @@ export interface LigneEcriture {
  * US-47 RG4 : modifieePar, modifieeLe : dernière correction à la main depuis le journal (null sinon).
  */
 export interface VueEcriture {
-  journal: 'AC' | 'VT';
+  /** US-30 : BQ = journal de banque (opération bancaire validée). */
+  journal: 'AC' | 'VT' | 'BQ';
   date: string;
   libelle: string;
   genereeLe: string;

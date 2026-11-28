@@ -24,14 +24,14 @@ import com.example.gestionfinanciere.compte.Compte;
 // US-56 Écriture d'une facture d'achat validée (V27__ecriture.sql), au journal des achats ;
 // US-57 d'une facture de vente validée, au journal des ventes.
 // RG5 : re-générée (lignes remplacées) tant qu'elle n'est pas exportée. Supprimée avec sa facture.
-// US-47 (V28__journal_ecritures.sql) : n° de pièce, correction à la main tant qu'elle n'est pas exportée.
+// US-47 (V30__journal_ecritures.sql) : n° de pièce, correction à la main tant qu'elle n'est pas exportée.
 @Entity
 @Table(name = "ecriture")
 public class Ecriture {
 
-	// Journal des achats (US-56) ou des ventes (US-57, V28__ecriture_vente.sql).
+	// Journal des achats (US-56), des ventes (US-57, V28__ecriture_vente.sql) ou de banque (US-30, V29).
 	public enum Journal {
-		AC, VT
+		AC, VT, BQ
 	}
 
 	@Id
@@ -41,8 +41,12 @@ public class Ecriture {
 	@Column(name = "dossier_id", nullable = false)
 	private Long dossierId;
 
-	@Column(name = "facture_id", nullable = false)
+	// Facture (US-56, US-57) ou opération bancaire validée (US-30) : l'un des deux, jamais les deux.
+	@Column(name = "facture_id")
 	private Long factureId;
+
+	@Column(name = "operation_id")
+	private Long operationId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "journal", nullable = false)
@@ -95,6 +99,15 @@ public class Ecriture {
 		ecriture.dossierId = dossierId;
 		ecriture.factureId = factureId;
 		ecriture.journal = journal;
+		return ecriture;
+	}
+
+	// US-30 RG1 : écriture d'une opération bancaire validée, au journal de banque.
+	public static Ecriture operation(Long dossierId, Long operationId) {
+		Ecriture ecriture = new Ecriture();
+		ecriture.dossierId = dossierId;
+		ecriture.operationId = operationId;
+		ecriture.journal = Journal.BQ;
 		return ecriture;
 	}
 
@@ -158,6 +171,10 @@ public class Ecriture {
 
 	public Long getFactureId() {
 		return factureId;
+	}
+
+	public Long getOperationId() {
+		return operationId;
 	}
 
 	public Journal getJournal() {

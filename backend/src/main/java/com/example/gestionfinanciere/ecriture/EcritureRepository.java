@@ -26,4 +26,7 @@ public interface EcritureRepository extends JpaRepository<Ecriture, Long> {
 	// US-47 : une écriture du dossier.
 	Optional<Ecriture> findByIdAndDossierId(Long id, Long dossierId);
 
+	// US-30 : l'écriture d'une opération bancaire validée (une au plus).
+	Optional<Ecriture> findByOperationId(Long operationId);
+
 }
