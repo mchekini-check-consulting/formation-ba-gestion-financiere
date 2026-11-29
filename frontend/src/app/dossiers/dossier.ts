@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BalanceGeneraleComponent } from './balance-generale';
 import { ComptablesDossierComponent } from './comptables-dossier';
+import { GrandLivreComponent } from './grand-livre';
 import { DossierClient, DossierService, EtatEspaceClient, LIBELLES_ETAT, formaterSiren } from './dossier.service';
 import { FacturesDossier } from './factures-dossier';
 import { InvitationDirigeant } from './invitation-dirigeant';
@@ -11,15 +13,17 @@ import { TransactionsDossier } from './transactions-dossier';
 
 /**
  * US-11 RG2 : onglets du dossier, « Factures fournisseurs » ouvert par défaut ; US-45 : « Banque » ;
- * US-47 : « Écritures » ; US-41 : « Plan comptable ».
+ * US-47 : « Écritures » ; US-49 : « Grand livre » ; US-50 : « Balance » ; US-41 : « Plan comptable ».
  */
-export type Onglet = 'fournisseurs' | 'clients' | 'banque' | 'ecritures' | 'plan';
+export type Onglet = 'fournisseurs' | 'clients' | 'banque' | 'ecritures' | 'grand-livre' | 'balance' | 'plan';
 
 export const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: 'fournisseurs', libelle: 'Factures fournisseurs' },
   { id: 'clients', libelle: 'Factures clients' },
   { id: 'banque', libelle: 'Banque' },
   { id: 'ecritures', libelle: 'Écritures' },
+  { id: 'grand-livre', libelle: 'Grand livre' },
+  { id: 'balance', libelle: 'Balance' },
   { id: 'plan', libelle: 'Plan comptable' },
 ];
 
@@ -31,8 +35,10 @@ const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réess
 @Component({
   imports: [
     RouterLink,
+    BalanceGeneraleComponent,
     ComptablesDossierComponent,
     FacturesDossier,
+    GrandLivreComponent,
     InvitationDirigeant,
     JournalEcrituresComponent,
     PlanComptableDossier,

@@ -99,9 +99,19 @@ describe('US-11 Ouvrir un dossier', () => {
       'Factures clients',
       'Banque',
       'Écritures',
+      'Grand livre',
+      'Balance',
       'Plan comptable',
     ]);
-    expect(onglets(page).map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    expect(onglets(page).map((o) => o.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucune facture fournisseur pour le moment');
 
     onglets(page)[1].click();
@@ -129,15 +139,44 @@ describe('US-11 Ouvrir un dossier', () => {
     expect(onglets(page)[3].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucune écriture sur cette période');
 
-    // US-41 : l'onglet Plan comptable charge le plan du dossier.
+    // US-49 : l'onglet Grand livre charge le grand livre du dossier.
     onglets(page)[4].click();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/dossiers/2/grand-livre')
+      .flush({ periode: null, periodes: [], dossier: 'boulangerie', du: null, au: null, comptes: [], totalDebit: 0, totalCredit: 0 });
+    await fixture.whenStable();
+    expect(onglets(page)[4].getAttribute('aria-selected')).toBe('true');
+    expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucun mouvement sur la période');
+
+    // US-50 : l'onglet Balance charge la balance du dossier.
+    onglets(page)[5].click();
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/2/balance').flush({
+      periode: null,
+      periodes: [],
+      dossier: 'boulangerie',
+      classes: [],
+      debit: 0,
+      credit: 0,
+      soldeDebiteur: 0,
+      soldeCrediteur: 0,
+      equilibree: true,
+      ecart: 0,
+    });
+    await fixture.whenStable();
+    expect(onglets(page)[5].getAttribute('aria-selected')).toBe('true');
+    expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Balance générale');
+
+    // US-41 : l'onglet Plan comptable charge le plan du dossier.
+    onglets(page)[6].click();
     await fixture.whenStable();
     http.expectOne('/api/dossiers/2/plan-comptable').flush({
       comptes: [{ numero: '401', libelle: 'Fournisseurs', sousCompte: false, actif: true }],
       parDefaut: [{ code: 'BANQUE', libelle: 'Banque', numero: '512' }],
     });
     await fixture.whenStable();
-    expect(onglets(page)[4].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[6].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Fournisseurs');
   });
 

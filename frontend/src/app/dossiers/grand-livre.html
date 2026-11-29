@@ -1,0 +1,121 @@
+@if (grandLivre(); as g) {
+  <header class="entete">
+    <div>
+      <h2>Grand livre</h2>
+      @if (g.periode) {
+        <p class="muted">
+          {{ libellePeriode() }} · {{ g.comptes.length }} compte{{ g.comptes.length > 1 ? 's' : '' }}
+          @if (g.du || g.au) {
+            · comptes {{ g.du ?? '…' }} à {{ g.au ?? '…' }}
+          }
+        </p>
+      }
+    </div>
+    @if (g.periode) {
+      <button type="button" class="bouton" (click)="exporter()">Exporter en CSV</button>
+    }
+  </header>
+
+  @if (erreur(); as m) {
+    <p class="alerte" role="alert">{{ m }}</p>
+  }
+
+  @if (g.periode === null) {
+    <div class="vide">
+      <strong>{{ sansMouvement }}</strong>
+      <span class="muted">Le grand livre se remplit quand une facture ou une transaction est validée.</span>
+    </div>
+  } @else {
+    <!-- RG3 : période obligatoire, compte ou plage de comptes (tous par défaut) -->
+    <form class="filtres" (submit)="$event.preventDefault(); filtrer()">
+      <label class="filtre-libelle" for="gl-periode">Période</label>
+      <select id="gl-periode" (change)="charger(valeur($event))">
+        @for (p of g.periodes; track p.code) {
+          <option [value]="p.code" [selected]="p.code === g.periode">{{ p.libelle }}</option>
+        }
+      </select>
+      <label class="filtre-libelle" for="gl-du">Comptes de</label>
+      <input id="gl-du" class="compte" inputmode="numeric" placeholder="6" [value]="du()" (input)="du.set(valeur($event))" />
+      <label class="filtre-libelle" for="gl-au">à</label>
+      <input id="gl-au" class="compte" inputmode="numeric" placeholder="6999" [value]="au()" (input)="au.set(valeur($event))" />
+      <button type="submit" class="bouton bouton--secondaire">Filtrer</button>
+      @if (g.du || g.au) {
+        <button type="button" class="lien" (click)="tousLesComptes()">Tous les comptes</button>
+      }
+    </form>
+
+    @if (g.comptes.length === 0) {
+      <!-- CA3 -->
+      <p class="vide">{{ sansMouvement }}</p>
+    } @else {
+      @for (c of g.comptes; track c.numero) {
+        <!-- RG1, RG2 : un bloc par compte -->
+        <section class="compte-gl" [attr.aria-label]="'Compte ' + c.numero">
+          <h3>
+            {{ c.numero }}
+            @if (c.libelle) {
+              <span class="muted">{{ c.libelle }}</span>
+            }
+          </h3>
+          <div class="defilement">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Pièce</th>
+                  <th scope="col">Libellé</th>
+                  <th scope="col" class="montant">Débit</th>
+                  <th scope="col" class="montant">Crédit</th>
+                  <th scope="col" class="montant">Solde</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="ouverture">
+                  <td colspan="5">Solde d'ouverture</td>
+                  <td class="montant">{{ solde(c.soldeOuverture) }}</td>
+                </tr>
+                @for (m of c.mouvements; track $index) {
+                  <tr>
+                    <td>{{ date(m.date) }}</td>
+                    <td>{{ m.piece ?? '—' }}</td>
+                    <td>{{ m.libelle }}</td>
+                    <td class="montant">{{ montant(m.debit) }}</td>
+                    <td class="montant">{{ montant(m.credit) }}</td>
+                    <td class="montant">{{ solde(m.solde) }}</td>
+                  </tr>
+                } @empty {
+                  <!-- CA3 : compte sans mouvement, avec son solde d'ouverture -->
+                  <tr class="sans-mouvement">
+                    <td colspan="6">{{ sansMouvement }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="3">Total et solde de clôture</th>
+                  <td class="montant">{{ montant(c.totalDebit) }}</td>
+                  <td class="montant">{{ montant(c.totalCredit) }}</td>
+                  <td class="montant cloture">{{ solde(c.soldeCloture) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      }
+      <dl class="total-general">
+        <div>
+          <dt>Total débit</dt>
+          <dd>{{ montant(g.totalDebit) || '0,00 €' }}</dd>
+        </div>
+        <div>
+          <dt>Total crédit</dt>
+          <dd>{{ montant(g.totalCredit) || '0,00 €' }}</dd>
+        </div>
+      </dl>
+    }
+  }
+} @else if (erreur(); as m) {
+  <p class="alerte" role="alert">{{ m }}</p>
+} @else {
+  <p class="muted">Chargement…</p>
+}
