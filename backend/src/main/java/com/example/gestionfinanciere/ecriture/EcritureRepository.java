@@ -23,6 +23,12 @@ public interface EcritureRepository extends JpaRepository<Ecriture, Long> {
 	List<Ecriture> findByDossierIdAndDateEcritureBetweenOrderByDateEcritureAscIdAsc(Long dossierId, LocalDate du,
 			LocalDate au);
 
+	// US-49, US-50 : écritures d'un dossier jusqu'à une date (soldes d'ouverture et mouvements de la période),
+	// avec leurs lignes, dans l'ordre du journal.
+	@EntityGraph(attributePaths = "lignes")
+	List<Ecriture> findByDossierIdAndDateEcritureLessThanEqualOrderByDateEcritureAscIdAsc(Long dossierId,
+			LocalDate au);
+
 	// US-47 : une écriture du dossier.
 	Optional<Ecriture> findByIdAndDossierId(Long id, Long dossierId);
 

@@ -1,0 +1,230 @@
+// US-49 Onglet Grand livre et US-50 Balance : mêmes couleurs que l'onglet Écritures.
+$encre: #0b1b3a;
+$creme: #fcfdff;
+$or: #1d4ed8;
+$bord: #dbe4f0;
+$champ: #cbd6e6;
+$gris: #42526b;
+$vert: #1e5b2c;
+$vert-fond: #e8f3ea;
+$rouge: #8c1d18;
+$rouge-fond: #fdecea;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 20px;
+  color: $encre;
+}
+
+h3 {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 16px;
+  color: $encre;
+
+  .muted {
+    margin-left: 8px;
+    font-weight: 400;
+  }
+}
+
+.muted {
+  margin: 0;
+  color: $gris;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 24px 8px;
+  text-align: center;
+  color: $gris;
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  .filtre-libelle {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  select,
+  input {
+    padding: 9px 12px;
+    border: 1px solid $champ;
+    border-radius: 10px;
+    background: #fff;
+    color: $encre;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .compte {
+    width: 90px;
+  }
+}
+
+.bouton {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: $or;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--secondaire {
+    border: 1px solid $or;
+    background: #fff;
+    color: $or;
+  }
+}
+
+.lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $or;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.compte-gl,
+.balance {
+  border: 1px solid $bord;
+  border-radius: 16px;
+  background: $creme;
+  overflow: hidden;
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 9px 14px;
+  text-align: left;
+}
+
+thead tr {
+  background: #f7f9fd;
+  color: $gris;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+tbody tr,
+tfoot tr {
+  border-top: 1px solid #e3eaf4;
+}
+
+tfoot tr,
+tr.sous-total {
+  background: #f7f9fd;
+  font-weight: 700;
+}
+
+tr.ouverture,
+tr.sans-mouvement {
+  color: $gris;
+  font-style: italic;
+}
+
+tr.classe th {
+  background: #eef3fb;
+  color: $encre;
+  font-size: 13px;
+}
+
+.montant {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.total-general {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 24px;
+  margin: 0;
+
+  dt {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: $gris;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: $encre;
+  }
+}
+
+// US-50 RG3 : bandeau d'équilibre.
+.bandeau {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+
+  &--vert {
+    background: $vert-fond;
+    color: $vert;
+  }
+
+  &--rouge {
+    background: $rouge-fond;
+    color: $rouge;
+  }
+}
+
+.alerte {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: $rouge-fond;
+  color: $rouge;
+  font-size: 14px;
+}
