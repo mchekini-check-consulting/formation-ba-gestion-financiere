@@ -59,6 +59,14 @@
         <!-- US-47 : journal du dossier et correction d'une écriture -->
         <app-journal-ecritures [dossierId]="d.id" />
       }
+      @case ('grand-livre') {
+        <!-- US-49 : grand livre du dossier, par compte -->
+        <app-grand-livre [dossierId]="d.id" />
+      }
+      @case ('balance') {
+        <!-- US-50 : balance générale du dossier -->
+        <app-balance-generale [dossierId]="d.id" />
+      }
       @case ('plan') {
         <!-- US-41 : plan comptable du dossier et comptes par défaut -->
         <app-plan-comptable-dossier [dossierId]="d.id" />
