@@ -1,0 +1,96 @@
+@if (balance(); as b) {
+  <header class="entete">
+    <div>
+      <h2>Balance générale</h2>
+      @if (b.periode) {
+        <p class="muted">{{ libellePeriode() }}</p>
+      }
+    </div>
+    @if (b.periode) {
+      <button type="button" class="bouton" (click)="exporter()">Exporter en CSV</button>
+    }
+  </header>
+
+  @if (erreur(); as m) {
+    <p class="alerte" role="alert">{{ m }}</p>
+  }
+
+  @if (b.periode === null) {
+    <div class="vide">
+      <strong>Aucun mouvement sur la période</strong>
+      <span class="muted">La balance se remplit quand une facture ou une transaction est validée.</span>
+    </div>
+  } @else {
+    <div class="filtres">
+      <label class="filtre-libelle" for="bal-periode">Période</label>
+      <select id="bal-periode" (change)="charger(valeur($event))">
+        @for (p of b.periodes; track p.code) {
+          <option [value]="p.code" [selected]="p.code === b.periode">{{ p.libelle }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- RG3, CA1, CA3 : contrôle d'équilibre -->
+    @if (b.equilibree) {
+      <p class="bandeau bandeau--vert" role="status">{{ equilibree }}</p>
+    } @else {
+      <p class="bandeau bandeau--rouge" role="alert">{{ ecart(b.ecart) }}</p>
+    }
+
+    <section class="balance" aria-label="Balance générale">
+      <div class="defilement">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Compte</th>
+              <th scope="col">Libellé</th>
+              <th scope="col" class="montant">Total débit</th>
+              <th scope="col" class="montant">Total crédit</th>
+              <th scope="col" class="montant">Solde débiteur</th>
+              <th scope="col" class="montant">Solde créditeur</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (classe of b.classes; track classe.classe) {
+              <!-- RG2 : comptes de la classe, puis son sous-total -->
+              <tr class="classe">
+                <th scope="rowgroup" colspan="6">Classe {{ classe.classe }} – {{ classe.libelle }}</th>
+              </tr>
+              @for (c of classe.comptes; track c.numero) {
+                <!-- RG1 -->
+                <tr class="ligne-compte">
+                  <td>{{ c.numero }}</td>
+                  <td>{{ c.libelle ?? '' }}</td>
+                  <td class="montant">{{ montant(c.debit) }}</td>
+                  <td class="montant">{{ montant(c.credit) }}</td>
+                  <td class="montant">{{ montant(c.soldeDebiteur) }}</td>
+                  <td class="montant">{{ montant(c.soldeCrediteur) }}</td>
+                </tr>
+              }
+              <tr class="sous-total">
+                <th scope="row" colspan="2">Sous-total classe {{ classe.classe }}</th>
+                <td class="montant">{{ total(classe.debit) }}</td>
+                <td class="montant">{{ total(classe.credit) }}</td>
+                <td class="montant">{{ total(classe.soldeDebiteur) }}</td>
+                <td class="montant">{{ total(classe.soldeCrediteur) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total général</th>
+              <td class="montant">{{ total(b.debit) }}</td>
+              <td class="montant">{{ total(b.credit) }}</td>
+              <td class="montant">{{ total(b.soldeDebiteur) }}</td>
+              <td class="montant">{{ total(b.soldeCrediteur) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (erreur(); as m) {
+  <p class="alerte" role="alert">{{ m }}</p>
+} @else {
+  <p class="muted">Chargement…</p>
+}
