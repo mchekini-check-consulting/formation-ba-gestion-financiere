@@ -144,6 +144,11 @@ describe('US-47 Consulter le journal et corriger une écriture', () => {
     await ouvrir(fixture, page);
     expect(texte(page.querySelector('#titre-modifier'))).toBe('Modifier l’écriture F-2026-0611');
     expect(texte(page.querySelector('.panneau .marque'))).toBe('Non exportée');
+    // Le formulaire s'ouvre juste sous l'écriture cliquée, dans le journal.
+    const ecriture = page.querySelector('tbody.selectionnee');
+    expect(ecriture?.lastElementChild?.classList).toContain('edition');
+    expect(ecriture?.querySelector('tr.edition .panneau')).not.toBeNull();
+    expect(page.querySelectorAll('.panneau').length).toBe(1);
     expect(page.querySelector<HTMLInputElement>('input[aria-label="Débit de la ligne 1"]')?.value).toBe('155,33');
 
     saisir(page, 'Compte de la ligne 1', ' 6061 ');
@@ -174,7 +179,7 @@ describe('US-47 Consulter le journal et corriger une écriture', () => {
     expect(texte(page.querySelector('.panneau .modification'))).toBe('Modifiée par Lucie Moreau le 12/06/2026 à 10:00');
     expect(texte(page.querySelector('tbody .modifiee'))).toBe('Modifiée par Lucie Moreau le 12/06/2026 à 10:00');
     expect(texte(page.querySelector('tbody tr td:nth-child(4)'))).toBe('6061 Fournitures non stockables');
-    expect(texte(page.querySelector('table:not(.lignes) tfoot tr'))).toBe('Total de la période186,40 €186,40 €');
+    expect(texte(page.querySelector('table:not(.lignes) > tfoot tr'))).toBe('Total de la période186,40 €186,40 €');
 
     // Une nouvelle saisie efface « Écriture enregistrée » ; « Annuler » ferme le panneau.
     saisir(page, 'Libellé', 'EDF – facture F-2026-0611');
