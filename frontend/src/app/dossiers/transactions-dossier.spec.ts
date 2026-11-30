@@ -437,7 +437,10 @@ describe('US-25 Rapprocher les opérations avec les factures (onglet Banque)', (
   }
 
   function cellules(page: HTMLElement): string[] {
-    return Array.from(page.querySelectorAll('tbody td.rapprochement')).map(texte);
+    // Statut, facture, motif et action sont affichés les uns sous les autres : un espace entre chacun.
+    return Array.from(page.querySelectorAll('tbody td.rapprochement')).map((td) =>
+      Array.from(td.children).map(texte).filter(Boolean).join(' '),
+    );
   }
 
   function boutonGroupe(page: HTMLElement): HTMLButtonElement {
