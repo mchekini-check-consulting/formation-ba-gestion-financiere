@@ -1,8 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnChanges, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { montantEcriture } from './ecritures-facture';
 import { CompteComptable, CompteParDefaut, PlanComptableService } from './plan-comptable.service';
+import {
+  LIBELLES_STATUT,
+  Rapprochement,
+  RapprochementService,
+  StatutRapprochement,
+  aValider,
+  compter,
+  nomFacture,
+  texteMotif,
+} from './rapprochement.service';
 import {
   FiltreSens,
   TAUX_TVA,
@@ -19,6 +30,12 @@ import {
 } from './transaction.service';
 
 const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réessayez.';
+
+/** US-25 : propositions de rapprochement indisponibles (l'onglet Banque reste utilisable). */
+export const MESSAGE_RAPPROCHEMENT_INDISPONIBLE = 'Rapprochement avec les factures momentanément indisponible.';
+
+/** US-25 RG2 : ordre des compteurs de statut. */
+const STATUTS: StatutRapprochement[] = ['RAPPROCHEE', 'A_VERIFIER', 'JUSTIFICATIF_MANQUANT'];
 
 /** US-30 : saisie du formulaire « Valider » d'une opération. */
 interface SaisieValidation {
@@ -49,16 +66,19 @@ export const FILTRES_SENS: { id: FiltreSens; libelle: string }[] = [
  * US-30 : « Valider » une opération (catégorie, compte, taux de TVA) génère son écriture au journal de
  * banque (compte de la catégorie, TVA, banque 512), affichée sous la ligne ; une opération validée
  * ne se valide plus.
+ * US-25 : Pointéo propose la facture de chaque opération (« Rapprochée », « À vérifier »,
+ * « Justificatif manquant ») ; la comptable valide une ligne, ou toutes les « Rapprochée » d'un coup.
  */
 @Component({
   selector: 'app-transactions-dossier',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './transactions-dossier.html',
   styleUrl: './transactions-dossier.scss',
 })
 export class TransactionsDossier implements OnChanges {
   private readonly service = inject(TransactionService);
   private readonly plans = inject(PlanComptableService);
+  private readonly rapprochementsService = inject(RapprochementService);
   readonly dossierId = input.required<number>();
   protected readonly transactions = signal<Transaction[] | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -85,6 +105,24 @@ export class TransactionsDossier implements OnChanges {
   protected readonly categories = signal<CompteParDefaut[]>(CATEGORIES_PAR_DEFAUT);
   protected readonly comptes = signal<CompteComptable[]>([]);
   protected readonly tauxTva = TAUX_TVA;
+  /** US-25 : rapprochement de chaque opération, par référence (null tant qu'il n'est pas chargé). */
+  protected readonly rapprochements = signal<Map<string, Rapprochement> | null>(null);
+  protected readonly erreurRapprochement = signal<string | null>(null);
+  protected readonly informationRapprochement = signal<string | null>(null);
+  protected readonly rapprochementEnCours = signal(false);
+  protected readonly statuts = STATUTS;
+  protected readonly libellesStatut = LIBELLES_STATUT;
+  /** RG2 : compteurs par statut des opérations de la période. */
+  protected readonly compteurs = computed(() => {
+    const parReference = this.rapprochements();
+    const liste = this.periode()
+      .map((t) => parReference?.get(t.reference))
+      .filter((r): r is Rapprochement => !!r);
+    return compter(liste);
+  });
+  /** RG3 : lignes « Rapprochée » pas encore validées (toutes périodes : le bouton les valide toutes). */
+  protected readonly nombreAValider = computed(() => aValider([...(this.rapprochements()?.values() ?? [])]));
+
   protected saisie: SaisieValidation = { categorie: 'ACHAT', numeroCompte: '607', tauxTva: 20 };
 
   ngOnChanges(): void {
@@ -96,6 +134,70 @@ export class TransactionsDossier implements OnChanges {
       next: (transactions) => this.transactions.set(transactions),
       error: () => this.erreur.set(MESSAGE_INDISPONIBLE),
     });
+    this.chargerRapprochements();
+  }
+
+  /** US-25 : propositions de Pointéo ; en cas d'échec, l'onglet Banque reste affiché. */
+  private chargerRapprochements(): void {
+    this.rapprochements.set(null);
+    this.erreurRapprochement.set(null);
+    this.informationRapprochement.set(null);
+    this.rapprochementsService.lister(this.dossierId()).subscribe({
+      next: (liste) => this.remplacerRapprochements(liste),
+      error: () => this.erreurRapprochement.set(MESSAGE_RAPPROCHEMENT_INDISPONIBLE),
+    });
+  }
+
+  private remplacerRapprochements(liste: Rapprochement[]): void {
+    this.rapprochements.set(new Map(liste.map((r) => [r.reference, r])));
+  }
+
+  protected rapprochement(transaction: Transaction): Rapprochement | undefined {
+    return this.rapprochements()?.get(transaction.reference);
+  }
+
+  /** US-25 RG3 : la comptable valide la facture proposée pour cette opération. */
+  validerRapprochement(transaction: Transaction): void {
+    this.rapprochementEnCours.set(true);
+    this.informationRapprochement.set(null);
+    this.rapprochementsService.valider(this.dossierId(), transaction.reference).subscribe({
+      next: (valide) => {
+        this.rapprochementEnCours.set(false);
+        this.rapprochements.update((carte) => new Map(carte ?? []).set(valide.reference, valide));
+      },
+      error: (err: HttpErrorResponse) => this.echecRapprochement(err),
+    });
+  }
+
+  /** US-25 RG3 : valider d'un coup toutes les lignes « Rapprochée ». */
+  validerRapprochees(): void {
+    this.rapprochementEnCours.set(true);
+    this.informationRapprochement.set(null);
+    this.rapprochementsService.validerRapprochees(this.dossierId()).subscribe({
+      next: (resultat) => {
+        this.rapprochementEnCours.set(false);
+        this.remplacerRapprochements(resultat.rapprochements);
+        this.informationRapprochement.set(
+          resultat.nombre === 1 ? '1 rapprochement validé' : `${resultat.nombre} rapprochements validés`,
+        );
+      },
+      error: (err: HttpErrorResponse) => this.echecRapprochement(err),
+    });
+  }
+
+  private echecRapprochement(err: HttpErrorResponse): void {
+    this.rapprochementEnCours.set(false);
+    this.informationRapprochement.set(
+      [400, 404, 409].includes(err.status) && err.error?.message ? err.error.message : MESSAGE_INDISPONIBLE,
+    );
+  }
+
+  protected motif(r: Rapprochement): string | null {
+    return texteMotif(r);
+  }
+
+  protected facture(r: Rapprochement): string {
+    return r.facture ? nomFacture(r.facture) : '';
   }
 
   choisirMois(mois: string): void {

@@ -72,6 +72,8 @@ describe('US-13 Aperçu et téléchargement d’une facture', () => {
   });
 
   afterEach(() => {
+    // US-25 : bloc « Réconciliation » (testé dans reconciliation-facture.spec.ts).
+    http.match((r) => r.url.endsWith('/rapprochement')).forEach((r) => r.flush({ operation: null }));
     http.verify();
     vi.restoreAllMocks();
   });

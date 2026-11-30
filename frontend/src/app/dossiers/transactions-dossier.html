@@ -47,6 +47,32 @@
     </div>
   </dl>
 
+  <!-- US-25 : rapprochement des opérations avec les factures -->
+  <div class="rapprochement-entete">
+    @if (erreurRapprochement(); as e) {
+      <p class="muted" role="status">{{ e }}</p>
+    } @else if (rapprochements()) {
+      <!-- RG2 : nombre d'opérations de la période par statut -->
+      <ul class="compteurs" aria-label="Rapprochement de la période">
+        @for (s of statuts; track s) {
+          <li class="pastille" [attr.data-statut]="s">{{ libellesStatut[s] }} : {{ compteurs()[s] }}</li>
+        }
+      </ul>
+      <!-- RG3 : valider d'un coup toutes les lignes « Rapprochée » -->
+      <button
+        type="button"
+        class="bouton-valider valider-rapprochees"
+        [disabled]="nombreAValider() === 0 || rapprochementEnCours()"
+        (click)="validerRapprochees()"
+      >
+        Valider les rapprochées ({{ nombreAValider() }})
+      </button>
+    }
+    @if (informationRapprochement(); as i) {
+      <p class="muted information" role="status">{{ i }}</p>
+    }
+  </div>
+
   @if (lignes().length === 0) {
     <!-- CA3 -->
     <p class="vide">{{ vide }}</p>
@@ -59,6 +85,7 @@
           <th scope="col">Tiers</th>
           <th scope="col" class="montant">Montant</th>
           <th scope="col">Sens</th>
+          <th scope="col">Rapprochement</th>
           <th scope="col">Comptabilité</th>
         </tr>
       </thead>
@@ -72,6 +99,30 @@
             <td class="montant">{{ montant(t.montant) }}</td>
             <td>
               <span class="badge">{{ t.sens === 'ENTREE' ? 'Entrée' : 'Sortie' }}</span>
+            </td>
+            <td class="rapprochement">
+              @if (rapprochement(t); as r) {
+                <!-- RG2 : statut, facture proposée et motif ; RG3 : validation -->
+                <span class="pastille" [attr.data-statut]="r.statut">{{ libellesStatut[r.statut] }}</span>
+                @if (r.facture; as f) {
+                  <a class="facture" [routerLink]="['/dossiers', dossierId(), 'factures', f.id]">{{ facture(r) }}</a>
+                }
+                @if (motif(r); as m) {
+                  <span class="motif">{{ m }}</span>
+                }
+                @if (r.validation; as v) {
+                  <span class="motif">Validé par {{ v.validePar }}</span>
+                } @else if (r.facture) {
+                  <button
+                    type="button"
+                    class="lien"
+                    [disabled]="rapprochementEnCours()"
+                    (click)="validerRapprochement(t)"
+                  >
+                    Valider le rapprochement
+                  </button>
+                }
+              }
             </td>
             <td class="compta">
               @if (t.validation) {
@@ -88,7 +139,7 @@
           @if (enValidation() === t.reference) {
             <!-- US-30 RG1 : catégorie, compte et taux de TVA de l'opération -->
             <tr class="detail">
-              <td colspan="6">
+              <td colspan="7">
                 <form class="validation" (ngSubmit)="valider(t)">
                   <label class="champ">
                     Catégorie
@@ -131,7 +182,7 @@
           }
           @if (ecritureOuverte() === t.reference && t.validation; as v) {
             <tr class="detail">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="ecriture">
                   <p class="muted">
                     {{ libelleCategorie(v.categorie) }} · compte {{ v.numeroCompte }} · TVA {{ taux(v.tauxTva) }} ·

@@ -292,3 +292,73 @@ td.montant {
   color: $rouge;
   font-size: 14px;
 }
+
+// US-25 : rapprochement des opérations avec les factures (RG2 : trois statuts).
+$orange: #8a4b00;
+$orange-fond: #fff3e0;
+
+.pastille {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &[data-statut='RAPPROCHEE'] {
+    background: $vert-fond;
+    color: $vert;
+  }
+
+  &[data-statut='A_VERIFIER'] {
+    background: $orange-fond;
+    color: $orange;
+  }
+
+  &[data-statut='JUSTIFICATIF_MANQUANT'] {
+    background: $rouge-fond;
+    color: $rouge;
+  }
+}
+
+.rapprochement-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  .information {
+    flex-basis: 100%;
+  }
+}
+
+.compteurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+td.rapprochement {
+  min-width: 190px;
+
+  // Statut, puis facture, motif et action les uns sous les autres.
+  > * + * {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .facture {
+    color: $or;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .motif {
+    color: $gris;
+    font-size: 12px;
+  }
+}

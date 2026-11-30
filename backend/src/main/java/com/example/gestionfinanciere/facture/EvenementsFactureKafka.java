@@ -1,4 +1,4 @@
-package com.example.gestionfinanciere.facture;
+/package com.example.gestionfinanciere.facture;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;

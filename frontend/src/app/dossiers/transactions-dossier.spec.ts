@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SessionService } from '../session/session.service';
 import {
   Transaction,
@@ -11,7 +12,8 @@ import {
   moisCourant,
   totaux,
 } from './transaction.service';
-import { TransactionsDossier } from './transactions-dossier';
+import { Rapprochement } from './rapprochement.service';
+import { MESSAGE_RAPPROCHEMENT_INDISPONIBLE, TransactionsDossier } from './transactions-dossier';
 
 // CA1 : dossier Boulangerie Dupont, en juin, encaissement CB de 2 400 € et prélèvement EDF de 186,40 €.
 const ENCAISSEMENT: Transaction = {
@@ -48,13 +50,17 @@ describe('US-45 Transactions entrées et sorties d’un dossier', () => {
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TransactionsDossier],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Lucie Bernard' });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // US-25 : propositions de rapprochement non utilisées par le test.
+    http.match('/api/dossiers/42/rapprochements').forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   async function afficher(transactions: Transaction[]) {
     const fixture: ComponentFixture<TransactionsDossier> = TestBed.createComponent(TransactionsDossier);
@@ -106,8 +112,8 @@ describe('US-45 Transactions entrées et sorties d’un dossier', () => {
     const { fixture, page } = await afficher([ENCAISSEMENT, EDF, MAI]);
     await choisirMois(fixture, page, '2026-06');
     expect(lignes(page)).toEqual([
-      ['20/06/2026', 'CB Encaissements caisse', 'Encaissements carte bancaire', '2 400,00 €', 'Entrée', 'Valider'],
-      ['05/06/2026', 'PRLV SEPA EDF - Facture électricité juin', 'EDF', '186,40 €', 'Sortie', 'Valider'],
+      ['20/06/2026', 'CB Encaissements caisse', 'Encaissements carte bancaire', '2 400,00 €', 'Entrée', '', 'Valider'],
+      ['05/06/2026', 'PRLV SEPA EDF - Facture électricité juin', 'EDF', '186,40 €', 'Sortie', '', 'Valider'],
     ]);
     // Entrée en vert, Sortie en rouge.
     const [entree, sortie] = Array.from(page.querySelectorAll('tbody tr'));
@@ -235,13 +241,17 @@ describe('US-30 Générer les écritures comptables des opérations bancaires', 
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TransactionsDossier],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Lucie Bernard' });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // US-25 : propositions de rapprochement non utilisées par le test.
+    http.match('/api/dossiers/42/rapprochements').forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   async function afficher(transactions: Transaction[]) {
     const fixture = TestBed.createComponent(TransactionsDossier);
@@ -362,5 +372,152 @@ describe('US-30 Générer les écritures comptables des opérations bancaires', 
     await fixture.whenStable();
     expect(page.querySelector<HTMLSelectElement>('form select')?.value).toBe('VENTE');
     expect(page.querySelector<HTMLInputElement>('input.compte')?.value).toBe('707');
+  });
+});
+
+describe('US-25 Rapprocher les opérations avec les factures (onglet Banque)', () => {
+  let http: HttpTestingController;
+  const PAIEMENT: Transaction = { ...EDF, reference: 'banque-4', libelle: 'CB Materiel cuisine', tiers: 'Cuisine Pro', montant: 349 };
+  const FACTURE_EDF = {
+    id: 7,
+    sens: 'ACHAT' as const,
+    nomFichier: 'edf.pdf',
+    numeroFacture: 'FA-2026-06',
+    nomTiers: 'EDF',
+    dateEmission: '2026-06-01',
+    montantTtc: 186.4,
+  };
+  // CA1 : EDF « Rapprochée » ; CA2 : écart de 20 € « À vérifier » ; CA3 : « Justificatif manquant ».
+  const PROPOSITIONS: Rapprochement[] = [
+    { reference: 'banque-2', statut: 'RAPPROCHEE', motif: null, ecart: 0, facture: FACTURE_EDF, validation: null },
+    {
+      reference: 'banque-1',
+      statut: 'A_VERIFIER',
+      motif: 'ECART_MONTANT',
+      ecart: 20,
+      facture: { ...FACTURE_EDF, id: 8, sens: 'VENTE', numeroFacture: 'F-107', nomTiers: null, nomFichier: 'f107.pdf' },
+      validation: null,
+    },
+    { reference: 'banque-4', statut: 'JUSTIFICATIF_MANQUANT', motif: null, ecart: null, facture: null, validation: null },
+  ];
+  const VALIDATION = { validePar: 'Lucie Bernard', valideLe: '2026-06-21T09:00:00Z' };
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [TransactionsDossier],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Lucie Bernard' });
+  });
+
+  afterEach(() => http.verify());
+
+  async function afficher(rapprochements: Rapprochement[] | 'erreur' = PROPOSITIONS) {
+    const fixture = TestBed.createComponent(TransactionsDossier);
+    fixture.componentRef.setInput('dossierId', 42);
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/42/transactions').flush([ENCAISSEMENT, EDF, PAIEMENT]);
+    const propositions = http.expectOne('/api/dossiers/42/rapprochements');
+    if (rapprochements === 'erreur') {
+      propositions.flush(null, { status: 503, statusText: 'Unavailable' });
+    } else {
+      propositions.flush(rapprochements);
+    }
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const mois = page.querySelector<HTMLInputElement>('input.mois');
+    if (mois) {
+      mois.value = '2026-06';
+      mois.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+    return { fixture, page };
+  }
+
+  function cellules(page: HTMLElement): string[] {
+    return Array.from(page.querySelectorAll('tbody td.rapprochement')).map(texte);
+  }
+
+  function boutonGroupe(page: HTMLElement): HTMLButtonElement {
+    return page.querySelector<HTMLButtonElement>('.valider-rapprochees') as HTMLButtonElement;
+  }
+
+  it('RG1, RG2 : statut, facture proposée et écart de chaque opération ; compteurs de la période', async () => {
+    const { page } = await afficher();
+
+    expect(cellules(page)).toEqual([
+      'À vérifier F-107 Écart de 20 € Valider le rapprochement',
+      'Rapprochée FA-2026-06 · EDF Valider le rapprochement',
+      'Justificatif manquant',
+    ]);
+    const lien = page.querySelector<HTMLAnchorElement>('td.rapprochement a.facture');
+    expect(lien?.getAttribute('href')).toBe('/dossiers/42/factures/8');
+    expect(Array.from(page.querySelectorAll('.compteurs li')).map(texte)).toEqual([
+      'Rapprochée : 1',
+      'À vérifier : 1',
+      'Justificatif manquant : 1',
+    ]);
+    expect(texte(boutonGroupe(page))).toBe('Valider les rapprochées (1)');
+    expect(boutonGroupe(page).disabled).toBe(false);
+  });
+
+  it('RG3 : « Valider les rapprochées » valide d’un coup toutes les lignes « Rapprochée »', async () => {
+    const { fixture, page } = await afficher();
+
+    boutonGroupe(page).click();
+    await fixture.whenStable();
+    const requete = http.expectOne('/api/dossiers/42/rapprochements/validation');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({
+      nombre: 1,
+      rapprochements: [{ ...PROPOSITIONS[0], validation: VALIDATION }, PROPOSITIONS[1], PROPOSITIONS[2]],
+    });
+    await fixture.whenStable();
+
+    expect(texte(page.querySelector('.rapprochement-entete .information'))).toBe('1 rapprochement validé');
+    expect(cellules(page)[1]).toBe('Rapprochée FA-2026-06 · EDF Validé par Lucie Bernard');
+    expect(texte(boutonGroupe(page))).toBe('Valider les rapprochées (0)');
+    expect(boutonGroupe(page).disabled).toBe(true);
+  });
+
+  it('RG3 : la comptable valide une ligne « À vérifier » après contrôle', async () => {
+    const { fixture, page } = await afficher();
+
+    page.querySelector<HTMLButtonElement>('td.rapprochement .lien')?.click();
+    await fixture.whenStable();
+    const requete = http.expectOne('/api/dossiers/42/rapprochements/banque-1/validation');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ ...PROPOSITIONS[1], statut: 'RAPPROCHEE', motif: null, validation: VALIDATION });
+    await fixture.whenStable();
+
+    expect(cellules(page)[0]).toBe('Rapprochée F-107 Écart de 20 € Validé par Lucie Bernard');
+  });
+
+  it('RG3 : refus du backend affiché, ou service indisponible', async () => {
+    const { fixture, page } = await afficher();
+
+    page.querySelector<HTMLButtonElement>('td.rapprochement .lien')?.click();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/dossiers/42/rapprochements/banque-1/validation')
+      .flush({ message: 'Rapprochement déjà validé' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(texte(page.querySelector('.rapprochement-entete .information'))).toBe('Rapprochement déjà validé');
+
+    boutonGroupe(page).click();
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/42/rapprochements/validation').flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    expect(texte(page.querySelector('.rapprochement-entete .information'))).toContain('momentanément indisponible');
+  });
+
+  it('propositions indisponibles : l’onglet Banque reste utilisable', async () => {
+    const { page } = await afficher('erreur');
+
+    expect(texte(page.querySelector('.rapprochement-entete'))).toBe(MESSAGE_RAPPROCHEMENT_INDISPONIBLE);
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(cellules(page)).toEqual(['', '', '']);
   });
 });
