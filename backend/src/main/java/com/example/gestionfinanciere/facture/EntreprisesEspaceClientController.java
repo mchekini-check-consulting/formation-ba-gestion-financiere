@@ -13,7 +13,7 @@ import com.example.gestionfinanciere.compte.SessionService;
 
 // US-17 RG2 Entreprises du dirigeant connecté, pour le sélecteur de l'espace client, exposées par le
 // gateway sous /backend/espace-client/entreprises ; mêmes droits que l'espace client (US-07) :
-//   GET /espace-client/entreprises   [{id, raisonSociale}], dans l'ordre où elles lui ont été ajoutées
+//   GET /espace-client/entreprises   [{id, raisonSociale, siren}], dans l'ordre où elles lui ont été ajoutées
 @RestController
 @RequestMapping("/espace-client/entreprises")
 public class EntreprisesEspaceClientController {

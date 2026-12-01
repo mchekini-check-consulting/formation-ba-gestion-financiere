@@ -22,8 +22,8 @@ import com.example.gestionfinanciere.logging.Loggable;
 @Loggable
 public class EntreprisesDirigeant {
 
-	// Une entreprise du sélecteur.
-	public record Entreprise(Long id, String raisonSociale) {
+	// Une entreprise du sélecteur : nom et SIREN (maquette « Espace client »).
+	public record Entreprise(Long id, String raisonSociale, String siren) {
 	}
 
 	private final DossierRepository dossiers;
@@ -35,7 +35,7 @@ public class EntreprisesDirigeant {
 	@Transactional(readOnly = true)
 	public List<Entreprise> lister(Compte dirigeant) {
 		return dossiers.entreprisesDuDirigeant(dirigeant.getId()).stream()
-				.map(dossier -> new Entreprise(dossier.getId(), dossier.getRaisonSociale())).toList();
+				.map(dossier -> new Entreprise(dossier.getId(), dossier.getRaisonSociale(), dossier.getSiren())).toList();
 	}
 
 	/**

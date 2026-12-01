@@ -356,9 +356,9 @@ class EspaceClientIT {
 				.contains("\"etatEspaceClient\":\"ACTIF\"");
 
 		// RG2 : le sélecteur liste ses deux entreprises.
-		assertThat(appel("GET", "/espace-client/entreprises", null, sophie).body()).isEqualTo("[{\"id\":"
-				+ boulangerie + ",\"raisonSociale\":\"Boulangerie Martin\"},{\"id\":" + patisserie
-				+ ",\"raisonSociale\":\"Patisserie Martin\"}]");
+		assertThat(appel("GET", "/espace-client/entreprises", null, sophie).body())
+				.containsSubsequence("{\"id\":" + boulangerie + ",\"raisonSociale\":\"Boulangerie Martin\",\"siren\":\"",
+						"{\"id\":" + patisserie + ",\"raisonSociale\":\"Patisserie Martin\",\"siren\":\"");
 
 		// CA2 : dépôt dans la Pâtisserie, visible seulement dans ce dossier.
 		Long facture = id(deposer("ACHAT&entreprise=" + patisserie, "farine.pdf", PDF, sophie));

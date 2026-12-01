@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiBase } from '../api';
 import { Sens, Statut } from '../dossiers/facture.service';
@@ -22,6 +22,22 @@ export interface FactureDeposee {
 export interface Entreprise {
   id: number;
   raisonSociale: string;
+  siren: string;
+}
+
+/** Maquette « Espace client » : « Boulangerie Dupont » -> « BD ». */
+export function initiales(raisonSociale: string): string {
+  return raisonSociale
+    .split(/\s+/)
+    .filter((mot) => /^\p{L}/u.test(mot))
+    .slice(0, 2)
+    .map((mot) => mot[0].toUpperCase())
+    .join('');
+}
+
+/** « 812345678 » -> « 812 345 678 ». */
+export function sirenLisible(siren: string): string {
+  return siren.replace(/(\d{3})(?=\d)/g, '$1 ');
 }
 
 /** US-15 RG1 : PDF, JPG ou PNG, 10 Mo maximum, 20 fichiers par dépôt. */
@@ -67,10 +83,29 @@ export class EspaceClientService {
 
   /** US-17 RG4 : entreprise sélectionnée, partagée par tous les écrans de l'espace client. */
   readonly entreprise = signal<number | null>(null);
+  /** US-17 RG2 : les entreprises du dirigeant connecté (vide tant qu'elles ne sont pas chargées). */
+  readonly entreprises = signal<Entreprise[]>([]);
+  /** Entreprise affichée : celle choisie, sinon la première (celle que le backend prend par défaut). */
+  readonly entrepriseAffichee = computed(() => {
+    const liste = this.entreprises();
+    return liste.find((e) => e.id === this.entreprise()) ?? liste[0] ?? null;
+  });
 
-  /** US-17 RG2 : les entreprises du dirigeant connecté. */
-  entreprises(): Observable<Entreprise[]> {
-    return this.http.get<Entreprise[]>(`${this.base}/entreprises`);
+  /**
+   * Chargée par le menu à l'ouverture de l'espace. Une sélection d'une autre session (autre compte)
+   * est oubliée ; sans la liste, pas de sélecteur et l'espace reste sur la première entreprise.
+   */
+  chargerEntreprises(): void {
+    this.http.get<Entreprise[]>(`${this.base}/entreprises`).subscribe({
+      next: (liste) => {
+        this.entreprises.set(liste);
+        const choisie = this.entreprise();
+        if (choisie !== null && !liste.some((e) => e.id === choisie)) {
+          this.entreprise.set(null);
+        }
+      },
+      error: () => this.entreprises.set([]),
+    });
   }
 
   lister(sens: Sens, entreprise: number | null = null): Observable<FactureDeposee[]> {

@@ -8,6 +8,51 @@
       <span>Pointéo</span>
     </div>
 
+    <!-- US-17 RG2 : sélecteur d'entreprise dès 2 entreprises (maquette « Espace client ») -->
+    @if (!collaborateur() && espaceClient.entreprises().length > 1) {
+      <div class="entreprises" (keydown.escape)="listeOuverte.set(false)">
+        <span class="entreprises__titre" id="titre-entreprise">Entreprise</span>
+        @if (espaceClient.entrepriseAffichee(); as choisie) {
+          <button
+            type="button"
+            class="entreprises__choisie"
+            aria-haspopup="listbox"
+            aria-labelledby="titre-entreprise entreprise-choisie"
+            [attr.aria-expanded]="listeOuverte()"
+            (click)="listeOuverte.set(!listeOuverte())"
+          >
+            <span class="pastille" [class]="teinte(espaceClient.entreprises().indexOf(choisie))">{{ initiales(choisie.raisonSociale) }}</span>
+            <span class="entreprises__nom" id="entreprise-choisie">{{ choisie.raisonSociale }}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+          </button>
+          @if (listeOuverte()) {
+            <ul class="entreprises__liste" role="listbox" aria-label="Choisir une entreprise">
+              @for (e of espaceClient.entreprises(); track e.id; let i = $index) {
+                <li
+                  role="option"
+                  tabindex="0"
+                  [attr.aria-selected]="e.id === choisie.id"
+                  [class.choisie]="e.id === choisie.id"
+                  (click)="choisirEntreprise(e)"
+                  (keydown.enter)="choisirEntreprise(e)"
+                  (keydown.space)="$event.preventDefault(); choisirEntreprise(e)"
+                >
+                  <span class="pastille" [class]="teinte(i)">{{ initiales(e.raisonSociale) }}</span>
+                  <span class="entreprises__detail">
+                    <span class="entreprises__option">{{ e.raisonSociale }}</span>
+                    <span class="entreprises__siren">SIREN {{ sirenLisible(e.siren) }}</span>
+                  </span>
+                  @if (e.id === choisie.id) {
+                    <span class="entreprises__coche" aria-hidden="true">✓</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    }
+
     <div class="menu__liens">
       @if (collaborateur()) {
         <a routerLink="/dossiers" routerLinkActive="actif" ariaCurrentWhenActive="page">
@@ -32,7 +77,7 @@
 
     <div class="menu__bas">
       <div class="menu__utilisateur">
-        <span class="avatar">{{ initiales() }}</span>
+        <span class="avatar">{{ initialesUtilisateur() }}</span>
         <span>
           <strong data-testid="nom-utilisateur">{{ utilisateur()?.nomAffiche }}</strong>
           <span class="menu__role">{{ collaborateur() ? 'Collaborateur' : 'Dirigeant' }}</span>

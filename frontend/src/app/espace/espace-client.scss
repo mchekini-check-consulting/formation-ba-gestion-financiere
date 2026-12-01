@@ -26,33 +26,6 @@ h2 {
   font-weight: 700;
 }
 
-// US-17 RG2 : sélecteur d'entreprise dans l'en-tête.
-.entete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.selecteur {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-
-  select {
-    min-width: 220px;
-    padding: 8px 12px;
-    border: 1px solid #d6dbe4;
-    border-radius: 10px;
-    background: #fff;
-    font: inherit;
-    font-weight: 500;
-  }
-}
-
 .sous-titre {
   margin: -8px 0 8px;
   font-size: 14px;
