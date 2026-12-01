@@ -28,6 +28,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.example.gestionfinanciere.cabinet.Cabinet;
 import com.example.gestionfinanciere.cabinet.CabinetRepository;
+import com.example.gestionfinanciere.compte.AccesEspaceClient;
+import com.example.gestionfinanciere.compte.AccesEspaceClientRepository;
 import com.example.gestionfinanciere.compte.Compte;
 import com.example.gestionfinanciere.compte.CompteRepository;
 import com.example.gestionfinanciere.compte.RoleCabinet;
@@ -55,6 +57,9 @@ class EspaceClientIT {
 
 	@Autowired
 	private CompteRepository comptes;
+
+	@Autowired
+	private AccesEspaceClientRepository acces;
 
 	@Autowired
 	private SessionService sessions;
@@ -106,6 +111,13 @@ class EspaceClientIT {
 		return http.send(requete, HttpResponse.BodyHandlers.ofString());
 	}
 
+	// Dirigeant et son accès à l'entreprise (US-17), comme après une invitation.
+	private Compte dirigeant(Compte compte, Long dossier) {
+		Compte enregistre = comptes.save(compte);
+		acces.save(new AccesEspaceClient(enregistre, dossier, Instant.now()));
+		return enregistre;
+	}
+
 	private static Long id(HttpResponse<String> reponse) {
 		Matcher id = ID.matcher(reponse.body());
 		assertThat(id.find()).isTrue();
@@ -126,7 +138,7 @@ class EspaceClientIT {
 		Long dossier = dossier(lucie, "Boulangerie Martin");
 		Compte dirigeante = Compte.dirigeantInvite(dossier, unique() + "@boulangerie-test.fr", "x", "Sophie Martin");
 		dirigeante.activer("x");
-		String sophie = sessions.ouvrir(comptes.save(dirigeante));
+		String sophie = sessions.ouvrir(dirigeant(dirigeante, dossier));
 
 		HttpResponse<String> achat = deposer("ACHAT", "facture-moulins-bertrand-0142.pdf", PDF, sophie);
 		assertThat(achat.statusCode()).isEqualTo(201);
@@ -184,7 +196,7 @@ class EspaceClientIT {
 		Long dossier = dossier(lucie, "Boulangerie Dupont");
 		Compte dirigeante = Compte.dirigeantInvite(dossier, unique() + "@boulangerie-test.fr", "x", "Sophie Dupont");
 		dirigeante.activer("x");
-		String sophie = sessions.ouvrir(comptes.save(dirigeante));
+		String sophie = sessions.ouvrir(dirigeant(dirigeante, dossier));
 		Long edf = id(deposer("ACHAT", "facture-edf.pdf", PDF, sophie));
 		Long f107 = id(deposer("ACHAT", "F-107.pdf", PDF, sophie));
 
@@ -241,7 +253,7 @@ class EspaceClientIT {
 		Long dossier = dossier(lucie, "Boulangerie Dupont");
 		Compte dirigeante = Compte.dirigeantInvite(dossier, unique() + "@boulangerie-test.fr", "x", "Sophie Dupont");
 		dirigeante.activer("x");
-		String sophie = sessions.ouvrir(comptes.save(dirigeante));
+		String sophie = sessions.ouvrir(dirigeant(dirigeante, dossier));
 		byte[] edfPdf;
 		try (var flux = getClass().getResourceAsStream("/exemples/facture-electricite-octobre.pdf")) {
 			edfPdf = flux.readAllBytes();
@@ -314,6 +326,59 @@ class EspaceClientIT {
 		assertThat(appel("PUT", "/dossiers/" + garage + "/comptables", "{\"comptableIds\":[]}", jean).statusCode())
 				.isEqualTo(200);
 		assertThat(appel("GET", "/dossiers/" + garage, null, lucie).statusCode()).isEqualTo(404);
+	}
+
+
+	// US-17 CA1 : Sophie, déjà dirigeante active de la Boulangerie, est invitée pour la Pâtisserie ->
+	// pas de nouveau compte, les deux entreprises dans son sélecteur. CA2 : la facture déposée dans la
+	// Pâtisserie n'apparaît que dans ce dossier ; RG1 : une entreprise d'un autre lui reste fermée.
+	@Test
+	void us17PlusieursEntreprises() throws Exception {
+		Cabinet cabinet = cabinet();
+		String lucie = sessions.ouvrir(collaborateur(cabinet, "Lucie Bernard", RoleCabinet.ADMINISTRATEUR));
+		Long boulangerie = dossier(lucie, "Boulangerie Martin");
+		Long patisserie = dossier(lucie, "Patisserie Martin");
+		Long autre = dossier(lucie, "Garage Morel");
+		String email = unique() + "@boulangerie-test.fr";
+		String invitation = "{\"prenom\":\"Sophie\",\"nom\":\"Martin\",\"email\":\"" + email + "\"}";
+
+		assertThat(appel("POST", "/dossiers/" + boulangerie + "/invitation", invitation, lucie).body())
+				.contains("\"etatEspaceClient\":\"INVITE\"");
+		Compte compte = comptes.findByEmail(email).orElseThrow();
+		compte.activer("x");
+		String sophie = sessions.ouvrir(comptes.save(compte));
+
+		HttpResponse<String> ajout = appel("POST", "/dossiers/" + patisserie + "/invitation", invitation, lucie);
+		assertThat(ajout.statusCode()).isEqualTo(201);
+		assertThat(ajout.body()).contains("\"etatEspaceClient\":\"ACTIF\"");
+		assertThat(comptes.findAll()).filteredOn(c -> email.equals(c.getEmail())).hasSize(1);
+		assertThat(appel("GET", "/dossiers/" + patisserie, null, lucie).body())
+				.contains("\"etatEspaceClient\":\"ACTIF\"");
+
+		// RG2 : le sélecteur liste ses deux entreprises.
+		assertThat(appel("GET", "/espace-client/entreprises", null, sophie).body()).isEqualTo("[{\"id\":"
+				+ boulangerie + ",\"raisonSociale\":\"Boulangerie Martin\"},{\"id\":" + patisserie
+				+ ",\"raisonSociale\":\"Patisserie Martin\"}]");
+
+		// CA2 : dépôt dans la Pâtisserie, visible seulement dans ce dossier.
+		Long facture = id(deposer("ACHAT&entreprise=" + patisserie, "farine.pdf", PDF, sophie));
+		assertThat(appel("GET", "/dossiers/" + patisserie + "/factures?sens=ACHAT", null, lucie).body())
+				.contains("farine.pdf");
+		assertThat(appel("GET", "/dossiers/" + boulangerie + "/factures?sens=ACHAT", null, lucie).body())
+				.doesNotContain("farine.pdf");
+		assertThat(appel("GET", "/espace-client/factures?sens=ACHAT&entreprise=" + patisserie, null, sophie).body())
+				.contains("farine.pdf");
+		// Sans entreprise : la première (Boulangerie).
+		assertThat(appel("GET", "/espace-client/factures?sens=ACHAT", null, sophie).body()).isEqualTo("[]");
+		assertThat(appel("DELETE", "/espace-client/factures/" + facture + "?entreprise=" + boulangerie, null, sophie)
+				.statusCode()).isEqualTo(404);
+
+		// Entreprise d'un autre : refusée.
+		assertThat(appel("GET", "/espace-client/factures?sens=ACHAT&entreprise=" + autre, null, sophie).statusCode())
+				.isEqualTo(404);
+		assertThat(deposer("ACHAT&entreprise=" + autre, "x.pdf", PDF, sophie).statusCode()).isEqualTo(404);
+		assertThat(appel("DELETE", "/espace-client/factures/" + facture + "?entreprise=" + patisserie, null, sophie)
+				.statusCode()).isEqualTo(204);
 	}
 
 }
