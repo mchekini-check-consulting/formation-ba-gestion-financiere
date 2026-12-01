@@ -152,6 +152,11 @@ public class Ecriture {
 				lignes.stream().map(LigneEcriture::enValeur).toList());
 	}
 
+	// US-40 RG2 : exportée au FEC, elle ne se modifie plus et ne s'exporte plus.
+	void marquerExportee(Instant quand) {
+		exporteeLe = quand;
+	}
+
 	// US-47 : corrigée à la main depuis sa génération.
 	public boolean isModifiee() {
 		return modifieeLe != null;

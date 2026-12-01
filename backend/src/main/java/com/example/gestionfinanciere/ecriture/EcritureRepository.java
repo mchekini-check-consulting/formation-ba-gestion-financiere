@@ -4,8 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,5 +37,13 @@ public interface EcritureRepository extends JpaRepository<Ecriture, Long> {
 
 	// US-30 : l'écriture d'une opération bancaire validée (une au plus).
 	Optional<Ecriture> findByOperationId(Long operationId);
+
+	// US-40 RG2, CA2 : écritures d'une période jamais exportées, dans l'ordre du journal. Verrouillées jusqu'à la
+	// fin de l'export : deux exports lancés en même temps ne peuvent pas prendre les mêmes écritures.
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select e from Ecriture e where e.dossierId = :dossierId and e.dateEcriture between :du and :au"
+			+ " and e.exporteeLe is null order by e.dateEcriture, e.id")
+	List<Ecriture> aExporter(@Param("dossierId") Long dossierId, @Param("du") LocalDate du,
+			@Param("au") LocalDate au);
 
 }

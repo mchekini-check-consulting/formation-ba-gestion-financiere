@@ -1,0 +1,38 @@
+<header class="entete">
+  <div>
+    <h2>Export FEC</h2>
+    <p class="muted">
+      Fichier des écritures comptables, à importer dans le logiciel comptable. Seules les écritures jamais exportées
+      partent ; une fois exportées, elles ne se modifient plus.
+    </p>
+  </div>
+</header>
+
+<!-- RG1 : export par dossier et par période -->
+<form class="filtres" (submit)="$event.preventDefault(); exporter()">
+  <label class="filtre-libelle" for="fec-du">Du</label>
+  <input id="fec-du" type="date" [value]="du()" (input)="du.set(valeur($event))" />
+  <label class="filtre-libelle" for="fec-au">au</label>
+  <input id="fec-au" type="date" [value]="au()" (input)="au.set(valeur($event))" />
+  <button type="submit" class="bouton" [disabled]="enCours()">
+    {{ enCours() ? 'Export en cours…' : 'Exporter le FEC' }}
+  </button>
+</form>
+
+@if (erreur(); as m) {
+  <p class="alerte" role="alert">{{ m }}</p>
+}
+
+@if (resultat(); as r) {
+  <!-- CA1 : fichier téléchargé ; CA2 : rien de nouveau depuis le dernier export -->
+  <p class="bandeau" [class.bandeau--vert]="r.ecritures > 0" [class.bandeau--info]="r.ecritures === 0" role="status">
+    {{ exporte(r) }}
+  </p>
+  @if (r.operationsNonValidees > 0) {
+    <!-- RG3 -->
+    <p class="bandeau bandeau--info non-validees">{{ nonValidees(r.operationsNonValidees) }}</p>
+  }
+  @if (r.ecrituresDesequilibrees > 0) {
+    <p class="bandeau bandeau--rouge desequilibrees">{{ desequilibrees(r.ecrituresDesequilibrees) }}</p>
+  }
+}

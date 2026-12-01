@@ -67,6 +67,10 @@
         <!-- US-50 : balance générale du dossier -->
         <app-balance-generale [dossierId]="d.id" />
       }
+      @case ('export') {
+        <!-- US-40 : export des écritures au format FEC -->
+        <app-export-fec [dossierId]="d.id" />
+      }
       @case ('plan') {
         <!-- US-41 : plan comptable du dossier et comptes par défaut -->
         <app-plan-comptable-dossier [dossierId]="d.id" />
