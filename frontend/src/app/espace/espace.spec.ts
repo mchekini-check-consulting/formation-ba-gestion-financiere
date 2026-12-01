@@ -6,6 +6,7 @@ import { InactiviteService } from '../session/inactivite.service';
 import { SessionService } from '../session/session.service';
 import { Espace } from './espace';
 import { EspaceClient } from './espace-client';
+import { EspaceClientService, initiales, sirenLisible } from './espace-client.service';
 
 describe('Espace connecté (US-07)', () => {
   let http: HttpTestingController;
@@ -77,6 +78,8 @@ describe('Espace connecté (US-07)', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('.menu__liens')?.textContent).toContain('Mon espace');
     expect(page.querySelector('app-modules-menu')).toBeNull();
+    // US-17 : le menu d'un dirigeant charge ses entreprises.
+    http.expectOne('/api/espace-client/entreprises').flush([]);
     fixture.destroy();
   });
 
@@ -118,7 +121,103 @@ describe('Espace connecté (US-07)', () => {
     const client = TestBed.createComponent(EspaceClient);
     await client.whenStable();
     expect((client.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Bonjour Sophie Martin');
-    http.expectOne('/api/espace-client/entreprises').flush([]);
     http.expectOne('/api/espace-client/factures?sens=ACHAT').flush([]);
+  });
+
+  const BOULANGERIE = { id: 42, raisonSociale: 'Boulangerie Dupont', siren: '812345678' };
+  const PATISSERIE = { id: 43, raisonSociale: 'Pâtisserie Dupont SAS', siren: '812987654' };
+
+  async function menuDirigeant(entreprises: object[] | null) {
+    connecter('DIRIGEANT', 'Sophie Dupont');
+    const fixture = TestBed.createComponent(Espace);
+    await fixture.whenStable();
+    const requete = http.expectOne('/api/espace-client/entreprises');
+    if (entreprises === null) {
+      requete.flush(null, { status: 503, statusText: 'Unavailable' });
+    } else {
+      requete.flush(entreprises);
+    }
+    await fixture.whenStable();
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('US-17 RG2 : une seule entreprise (ou liste indisponible) -> pas de sélecteur', async () => {
+    const une = await menuDirigeant([BOULANGERIE]);
+    expect(une.page.querySelector('.entreprises')).toBeNull();
+    expect(une.page.querySelector('.menu__liens')?.textContent).toContain('Mon espace');
+    une.fixture.destroy();
+  });
+
+  it('US-17 : liste des entreprises indisponible -> pas de sélecteur', async () => {
+    const { fixture, page } = await menuDirigeant(null);
+    expect(page.querySelector('.entreprises')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('US-17 RG2, RG3 : sélecteur du menu (maquette « Espace client ») : initiales, SIREN, coche, choix', async () => {
+    const { fixture, page } = await menuDirigeant([BOULANGERIE, PATISSERIE]);
+    const choisie = page.querySelector<HTMLButtonElement>('.entreprises__choisie')!;
+    expect(page.querySelector('.entreprises__titre')?.textContent).toBe('Entreprise');
+    expect(choisie.querySelector('.pastille')?.textContent).toBe('BD');
+    expect(choisie.querySelector('.entreprises__nom')?.textContent).toBe('Boulangerie Dupont');
+    expect(choisie.getAttribute('aria-expanded')).toBe('false');
+    expect(page.querySelector('[role=listbox]')).toBeNull();
+
+    choisie.click();
+    await fixture.whenStable();
+    const options = Array.from(page.querySelectorAll<HTMLLIElement>('[role=option]'));
+    const texte = (o: Element, classe: string) => o.querySelector(classe)?.textContent?.trim() ?? null;
+    expect(
+      options.map((o) => [
+        texte(o, '.pastille'),
+        texte(o, '.entreprises__option'),
+        texte(o, '.entreprises__siren'),
+        texte(o, '.entreprises__coche'),
+      ]),
+    ).toEqual([
+      ['BD', 'Boulangerie Dupont', 'SIREN 812 345 678', '✓'],
+      ['PD', 'Pâtisserie Dupont SAS', 'SIREN 812 987 654', null],
+    ]);
+    expect(options.map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    expect(options[0].querySelector('.pastille')?.classList).toContain('pastille--orange');
+    expect(options[1].querySelector('.pastille')?.classList).toContain('pastille--bleue');
+
+    options[1].click();
+    await fixture.whenStable();
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBe(43);
+    expect(page.querySelector('[role=listbox]')).toBeNull();
+    expect(page.querySelector('.entreprises__choisie')?.textContent).toContain('Pâtisserie Dupont SAS');
+
+    // Au clavier : Entrée choisit, Échap referme.
+    page.querySelector<HTMLButtonElement>('.entreprises__choisie')!.click();
+    await fixture.whenStable();
+    page.querySelectorAll('[role=option]')[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBe(42);
+    page.querySelector<HTMLButtonElement>('.entreprises__choisie')!.click();
+    await fixture.whenStable();
+    page.querySelectorAll('[role=option]')[1].dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    await fixture.whenStable();
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBe(43);
+    page.querySelector<HTMLButtonElement>('.entreprises__choisie')!.click();
+    await fixture.whenStable();
+    page.querySelector('.entreprises')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(page.querySelector('[role=listbox]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('US-17 : entreprise choisie par un autre compte oubliée au chargement', async () => {
+    TestBed.inject(EspaceClientService).entreprise.set(99);
+    const { fixture } = await menuDirigeant([BOULANGERIE, PATISSERIE]);
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('US-17 : initiales et SIREN lisibles', () => {
+    expect(initiales('Boulangerie Dupont')).toBe('BD');
+    expect(initiales('Pâtisserie Dupont SAS')).toBe('PD');
+    expect(initiales('  SARL & Co ')).toBe('SC');
+    expect(sirenLisible('812345678')).toBe('812 345 678');
   });
 });

@@ -1,22 +1,10 @@
-<div class="entete">
-  <h1>Bonjour {{ nom() }}</h1>
-  <!-- US-17 RG2 : sélecteur d'entreprise dès 2 entreprises -->
-  @if (plusieurs()) {
-    <label class="selecteur">
-      <span>Entreprise</span>
-      <select (change)="choisirEntreprise($any($event.target).value)">
-        @for (e of entreprises(); track e.id) {
-          <option [value]="e.id" [selected]="e.id === entrepriseAffichee()?.id">{{ e.raisonSociale }}</option>
-        }
-      </select>
-    </label>
-  }
-</div>
+<h1>Bonjour {{ nom() }}</h1>
+<!-- US-17 : maquette « Espace client », entreprise affichée rappelée sous le titre -->
 <p class="sous-titre">
-  Déposez vos factures : votre cabinet les reçoit aussitôt, sans email.
-  @if (plusieurs()) {
-    Elles sont rangées dans <strong>{{ entrepriseAffichee()?.raisonSociale }}</strong>.
+  @if (donneesDe(); as entreprise) {
+    Données de {{ entreprise }} ·
   }
+  Déposez vos factures : votre cabinet les reçoit aussitôt, sans email.
 </p>
 
 <!-- US-38 RG1 : choix de l'espace avant le dépôt -->

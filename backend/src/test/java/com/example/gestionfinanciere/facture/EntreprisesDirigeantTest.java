@@ -52,7 +52,7 @@ class EntreprisesDirigeantTest {
 	// RG2 : le sélecteur liste ses entreprises.
 	@Test
 	void rg2Lister() {
-		assertEquals(List.of(new Entreprise(42L, "Boulangerie Martin"), new Entreprise(43L, "Pâtisserie Martin")),
+		assertEquals(List.of(new Entreprise(42L, "Boulangerie Martin", "812345679"), new Entreprise(43L, "Pâtisserie Martin", "812345680")),
 				entreprises.lister(sophie));
 	}
 
@@ -80,11 +80,11 @@ class EntreprisesDirigeantTest {
 		EntreprisesEspaceClientController controller = new EntreprisesEspaceClientController(service, sessions);
 		sophie.activer("y");
 		when(sessions.consulter("jeton")).thenReturn(ResultatSession.active(sophie));
-		when(service.lister(sophie)).thenReturn(List.of(new Entreprise(42L, "Boulangerie Martin")));
+		when(service.lister(sophie)).thenReturn(List.of(new Entreprise(42L, "Boulangerie Martin", "812345679")));
 
 		ResponseEntity<Object> reponse = controller.lister("Bearer jeton");
 		assertEquals(HttpStatus.OK, reponse.getStatusCode());
-		assertEquals(List.of(new Entreprise(42L, "Boulangerie Martin")), reponse.getBody());
+		assertEquals(List.of(new Entreprise(42L, "Boulangerie Martin", "812345679")), reponse.getBody());
 
 		when(sessions.consulter(null)).thenReturn(ResultatSession.nonConnecte());
 		assertEquals(HttpStatus.UNAUTHORIZED, controller.lister(null).getStatusCode());

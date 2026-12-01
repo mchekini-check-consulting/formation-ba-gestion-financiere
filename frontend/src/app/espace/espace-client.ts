@@ -1,15 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { LIBELLES_STATUT, PASTILLES_STATUT, Sens, formaterDepot } from '../dossiers/facture.service';
 import { SessionService } from '../session/session.service';
-import {
-  Entreprise,
-  EspaceClientService,
-  FICHIERS_MAX,
-  FactureDeposee,
-  refusAvantEnvoi,
-} from './espace-client.service';
+import { EspaceClientService, FICHIERS_MAX, FactureDeposee, refusAvantEnvoi } from './espace-client.service';
 
 const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réessayez.';
 export const MESSAGE_TROP_DE_FICHIERS = `Vous pouvez déposer ${FICHIERS_MAX} fichiers maximum à la fois`;
@@ -56,14 +50,15 @@ export function resumeDepot(deposees: number, refus: FichierRefuse[]): string {
 /**
  * Espace client du dirigeant (page d'arrivée après la connexion, US-03 RG3) : US-15 déposer
  * ses factures fournisseurs, US-38 ses factures clients, US-16 suivre et supprimer ses dépôts.
- * US-17 : dès 2 entreprises, un sélecteur choisit celle dont on voit et dépose les factures.
+ * US-17 : l'entreprise choisie dans le menu (dès 2 entreprises) est celle dont on voit et dépose
+ * les factures ; changer d'entreprise recharge la liste.
  */
 @Component({
   selector: 'app-espace-client',
   templateUrl: './espace-client.html',
   styleUrl: './espace-client.scss',
 })
-export class EspaceClient implements OnInit {
+export class EspaceClient {
   private readonly session = inject(SessionService);
   private readonly espace = inject(EspaceClientService);
 
@@ -71,14 +66,10 @@ export class EspaceClient implements OnInit {
   protected readonly onglets = ONGLETS_ESPACE;
   protected readonly pastilles = PASTILLES_STATUT;
   protected readonly sens = signal<Sens>('ACHAT');
-  /** US-17 RG2 : le sélecteur n'apparaît qu'à partir de 2 entreprises. */
-  protected readonly entreprises = signal<Entreprise[]>([]);
-  protected readonly plusieurs = computed(() => this.entreprises().length > 1);
-  /** Entreprise affichée : celle choisie, sinon la première (celle que le backend prend par défaut). */
-  protected readonly entrepriseAffichee = computed(() => {
-    const liste = this.entreprises();
-    return liste.find((e) => e.id === this.espace.entreprise()) ?? liste[0] ?? null;
-  });
+  /** Maquette « Espace client » : « Données de <entreprise> » rappelé sous le titre dès 2 entreprises. */
+  protected readonly donneesDe = computed(() =>
+    this.espace.entreprises().length > 1 ? (this.espace.entrepriseAffichee()?.raisonSociale ?? null) : null,
+  );
   protected readonly factures = signal<FactureDeposee[] | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly envoiEnCours = signal(false);
@@ -87,34 +78,17 @@ export class EspaceClient implements OnInit {
   protected readonly aConfirmer = signal<number | null>(null);
   protected readonly messageSuppression = signal<string | null>(null);
 
-  ngOnInit(): void {
-    this.chargerEntreprises();
-    this.charger();
-  }
-
-  private chargerEntreprises(): void {
-    this.espace.entreprises().subscribe({
-      next: (liste) => {
-        this.entreprises.set(liste);
-        // Sélection d'une autre session (autre compte) : on revient à la première entreprise.
-        const choisie = this.espace.entreprise();
-        if (choisie !== null && !liste.some((e) => e.id === choisie)) {
-          this.espace.entreprise.set(null);
-          this.charger();
-        }
-      },
-      // Sans la liste, pas de sélecteur : l'espace reste utilisable sur la première entreprise.
-      error: () => this.entreprises.set([]),
+  constructor() {
+    // Au chargement, puis à chaque changement d'entreprise dans le menu (US-17 RG3).
+    effect(() => {
+      this.espace.entreprise();
+      untracked(() => {
+        this.resultat.set(null);
+        this.messageSuppression.set(null);
+        this.aConfirmer.set(null);
+        this.charger();
+      });
     });
-  }
-
-  /** US-17 RG3 : changer d'entreprise recharge ses factures ; les dépôts iront dans celle-ci. */
-  choisirEntreprise(valeur: string): void {
-    this.espace.entreprise.set(Number(valeur));
-    this.resultat.set(null);
-    this.messageSuppression.set(null);
-    this.aConfirmer.set(null);
-    this.charger();
   }
 
   choisir(sens: Sens): void {
