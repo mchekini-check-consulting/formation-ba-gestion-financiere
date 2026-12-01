@@ -40,6 +40,20 @@ export interface CorrectionEcriture {
   lignes: { numeroCompte: string; debit: number; credit: number }[];
 }
 
+/**
+ * US-40 Résultat d'un export FEC : ecritures = nombre exporté (0 : rien de nouveau, pas de fichier) ;
+ * ecrituresDesequilibrees : refusées par le contrôle d'équilibre ; operationsNonValidees : RG3.
+ */
+export interface ExportFec {
+  du: string;
+  au: string;
+  nomFichier: string | null;
+  contenu: string | null;
+  ecritures: number;
+  ecrituresDesequilibrees: number;
+  operationsNonValidees: number;
+}
+
 /** Journaux connus, pour le filtre « Journal ». */
 export const LIBELLES_JOURNAUX: Record<string, string> = {
   AC: 'AC – Achats',
@@ -62,6 +76,11 @@ export class EcritureService {
   /** RG2 à RG4 : correction d'une écriture non exportée. */
   modifier(dossierId: number, ecritureId: number, correction: CorrectionEcriture): Observable<EcritureJournal> {
     return this.http.put<EcritureJournal>(`${this.url}/${dossierId}/ecritures/${ecritureId}`, correction);
+  }
+
+  /** US-40 RG1, RG2 : FEC des écritures jamais exportées de la période (dates « 2026-06-01 »). */
+  exporterFec(dossierId: number, du: string, au: string): Observable<ExportFec> {
+    return this.http.post<ExportFec>(`${this.url}/${dossierId}/ecritures/export-fec`, { du, au });
   }
 }
 
