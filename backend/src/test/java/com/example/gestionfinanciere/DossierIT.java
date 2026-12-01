@@ -23,6 +23,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.example.gestionfinanciere.cabinet.Cabinet;
 import com.example.gestionfinanciere.cabinet.CabinetRepository;
+import com.example.gestionfinanciere.compte.AccesEspaceClient;
+import com.example.gestionfinanciere.compte.AccesEspaceClientRepository;
 import com.example.gestionfinanciere.compte.Compte;
 import com.example.gestionfinanciere.compte.CompteRepository;
 import com.example.gestionfinanciere.compte.SessionService;
@@ -52,6 +54,9 @@ class DossierIT {
 
 	@Autowired
 	private CompteRepository comptes;
+
+	@Autowired
+	private AccesEspaceClientRepository acces;
 
 	@Autowired
 	private SessionService sessions;
@@ -122,7 +127,7 @@ class DossierIT {
 		assertThat(appel("GET", "/dossiers/" + id, null, jeton).body())
 				.contains("\"raisonSociale\":\"Garage Morel SAS\"", "\"siren\":\"798654321\"",
 						"\"etatEspaceClient\":\"NON_INVITE\"");
-		comptes.save(Compte.dirigeantInvite(id, "paul+" + id + "@test.fr", "x", "Paul"));
+		dirigeant(Compte.dirigeantInvite(id, "paul+" + id + "@test.fr", "x", "Paul"), id);
 		assertThat(appel("GET", "/dossiers/" + id, null, jeton).body()).contains("\"etatEspaceClient\":\"INVITE\"");
 
 		for (String chemin : new String[] { "/dossiers/" + id, "/dossiers/abc", "/dossiers/999999999" }) {
@@ -167,8 +172,8 @@ class DossierIT {
 				jean));
 		Compte sophie = Compte.dirigeantInvite(boulangerie, "sophie+" + boulangerie + "@test.fr", "x", "Sophie");
 		ReflectionTestUtils.setField(sophie, "actif", true);
-		comptes.save(sophie);
-		comptes.save(Compte.dirigeantInvite(garage, "paul+" + garage + "@test.fr", "x", "Paul"));
+		dirigeant(sophie, boulangerie);
+		dirigeant(Compte.dirigeantInvite(garage, "paul+" + garage + "@test.fr", "x", "Paul"), garage);
 
 		HttpResponse<String> liste = appel("GET", "/dossiers", null, jeton);
 		assertThat(liste.statusCode()).isEqualTo(200);
@@ -213,6 +218,12 @@ class DossierIT {
 		assertThat(invalide.body()).contains("Ce champ est obligatoire", "Le SIREN comporte 9 chiffres");
 
 		assertThat(creer(null, "Fleurs Martin EURL", "812345679").statusCode()).isEqualTo(401);
+	}
+
+
+	// Dirigeant et son accès à l'entreprise (US-17), comme après une invitation.
+	private void dirigeant(Compte compte, Long dossier) {
+		acces.save(new AccesEspaceClient(comptes.save(compte), dossier, Instant.now()));
 	}
 
 }

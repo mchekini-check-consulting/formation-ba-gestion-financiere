@@ -118,6 +118,7 @@ describe('Espace connecté (US-07)', () => {
     const client = TestBed.createComponent(EspaceClient);
     await client.whenStable();
     expect((client.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Bonjour Sophie Martin');
+    http.expectOne('/api/espace-client/entreprises').flush([]);
     http.expectOne('/api/espace-client/factures?sens=ACHAT').flush([]);
   });
 });

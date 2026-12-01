@@ -31,7 +31,8 @@ import com.example.gestionfinanciere.dossier.DossierController;
 import com.example.gestionfinanciere.logging.EvenementMetier;
 
 // Espace client du dirigeant, exposé par le gateway sous /backend/espace-client/factures ; avec
-// l'en-tête "Authorization: Bearer <jeton>" de la session (US-07), réservé au dirigeant d'un dossier :
+// l'en-tête "Authorization: Bearer <jeton>" de la session (US-07), réservé au dirigeant d'un dossier.
+// US-17 RG3, RG4 : chaque route prend &entreprise=<id> (l'entreprise sélectionnée ; la première sans) :
 //   GET    /espace-client/factures?sens=ACHAT|VENTE  ses dépôts de l'onglet (US-16 RG1)
 //   POST   /espace-client/factures?sens=ACHAT|VENTE  déposer un fichier, champ « fichier » (US-15, US-38)
 //   DELETE /espace-client/factures/{id}              supprimer un dépôt pas encore ouvert (US-16) ni traité (US-51 RG5)
@@ -49,19 +50,28 @@ public class EspaceClientController {
 	static final String MESSAGE_DEJA_OUVERTE = "Votre cabinet a déjà ouvert cette facture : elle ne peut plus être supprimée";
 	// US-51 RG5.
 	static final String MESSAGE_DEJA_TRAITEE = "Votre cabinet a traité cette facture : elle ne peut plus être supprimée";
+	// US-17 : entreprise demandée qui n'est pas l'une des siennes.
+	static final String MESSAGE_ENTREPRISE = "Entreprise introuvable ou accès non autorisé";
+	// Dirigeant actif sans aucune entreprise.
+	static final String MESSAGE_SANS_ENTREPRISE = "Votre compte n'est rattaché à aucune entreprise";
+	static final String PARAMETRE_ENTREPRISE = "entreprise";
 
 	private final DepotFactureService depots;
+	private final EntreprisesDirigeant entreprises;
 	private final SessionService sessions;
 
-	public EspaceClientController(DepotFactureService depots, SessionService sessions) {
+	public EspaceClientController(DepotFactureService depots, EntreprisesDirigeant entreprises,
+			SessionService sessions) {
 		this.depots = depots;
+		this.entreprises = entreprises;
 		this.sessions = sessions;
 	}
 
 	@GetMapping
 	public ResponseEntity<Object> lister(
 			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
-			@RequestParam(value = "sens", defaultValue = "ACHAT") String sens) {
+			@RequestParam(value = "sens", defaultValue = "ACHAT") String sens,
+			@RequestParam(value = PARAMETRE_ENTREPRISE, required = false) String entreprise) {
 		ResultatSession session = sessions.consulter(SessionController.jeton(autorisation));
 		ResponseEntity<Object> refus = refus(session);
 		if (refus != null) {
@@ -71,13 +81,18 @@ public class EspaceClientController {
 		if (onglet.isEmpty()) {
 			return ResponseEntity.badRequest().body(new ErreurResponse(MESSAGE_SENS_INVALIDE));
 		}
-		return ResponseEntity.ok(depots.lister(session.compte(), onglet.get()));
+		Optional<Long> dossier = entreprises.choisir(session.compte(), entreprise);
+		if (dossier.isEmpty()) {
+			return sansEntreprise(entreprise);
+		}
+		return ResponseEntity.ok(depots.lister(session.compte(), dossier.get(), onglet.get()));
 	}
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<Object> deposer(
 			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
 			@RequestParam(value = "sens", defaultValue = "ACHAT") String sens,
+			@RequestParam(value = PARAMETRE_ENTREPRISE, required = false) String entreprise,
 			@RequestPart(value = "fichier", required = false) MultipartFile fichier) {
 		ResultatSession session = sessions.consulter(SessionController.jeton(autorisation));
 		ResponseEntity<Object> refus = refus(session);
@@ -88,14 +103,18 @@ public class EspaceClientController {
 		if (onglet.isEmpty()) {
 			return ResponseEntity.badRequest().body(new ErreurResponse(MESSAGE_SENS_INVALIDE));
 		}
+		Optional<Long> dossier = entreprises.choisir(session.compte(), entreprise);
+		if (dossier.isEmpty()) {
+			return sansEntreprise(entreprise);
+		}
 		if (fichier == null) {
 			return ResponseEntity.badRequest().body(new ErreurResponse(MESSAGE_FORMAT));
 		}
 		if (fichier.getSize() > DepotFactureService.TAILLE_MAX) {
 			return ResponseEntity.badRequest().body(new ErreurResponse(MESSAGE_TAILLE));
 		}
-		ResultatDepot resultat = depots.deposer(session.compte(), onglet.get(), fichier.getOriginalFilename(),
-				contenu(fichier));
+		ResultatDepot resultat = depots.deposer(session.compte(), dossier.get(), onglet.get(),
+				fichier.getOriginalFilename(), contenu(fichier));
 		return switch (resultat.statut()) {
 			case DEPOSEE -> ResponseEntity.status(HttpStatus.CREATED).body(resultat.facture());
 			case FORMAT_REFUSE -> ResponseEntity.badRequest().body(new ErreurResponse(MESSAGE_FORMAT));
@@ -106,17 +125,22 @@ public class EspaceClientController {
 	@DeleteMapping("/{factureId}")
 	public ResponseEntity<Object> supprimer(
 			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
-			@PathVariable String factureId) {
+			@PathVariable String factureId,
+			@RequestParam(value = PARAMETRE_ENTREPRISE, required = false) String entreprise) {
 		ResultatSession session = sessions.consulter(SessionController.jeton(autorisation));
 		ResponseEntity<Object> refus = refus(session);
 		if (refus != null) {
 			return refus;
 		}
+		Optional<Long> dossier = entreprises.choisir(session.compte(), entreprise);
+		if (dossier.isEmpty()) {
+			return sansEntreprise(entreprise);
+		}
 		Optional<Long> numero = DossierController.numero(factureId);
 		if (numero.isEmpty()) {
 			return introuvable();
 		}
-		return switch (depots.supprimer(session.compte(), numero.get())) {
+		return switch (depots.supprimer(session.compte(), dossier.get(), numero.get())) {
 			case SUPPRIMEE -> ResponseEntity.noContent().build();
 			case INTROUVABLE -> introuvable();
 			case DEJA_OUVERTE -> ResponseEntity.status(HttpStatus.CONFLICT)
@@ -132,6 +156,14 @@ public class EspaceClientController {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	// US-17 : entreprise demandée introuvable (404) ; aucune entreprise du tout (403, comme avant).
+	private static ResponseEntity<Object> sansEntreprise(String demandee) {
+		if (demandee == null || demandee.isBlank()) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErreurResponse(MESSAGE_SANS_ENTREPRISE));
+		}
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErreurResponse(MESSAGE_ENTREPRISE));
 	}
 
 	private static ResponseEntity<Object> introuvable() {
@@ -155,8 +187,9 @@ public class EspaceClientController {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErreurResponse(MESSAGE_RESERVE));
 	}
 
+	// US-17 : ses entreprises sont vérifiées à chaque appel (EntreprisesDirigeant).
 	private static boolean estDirigeant(Compte compte) {
-		return compte.getRole() == Role.DIRIGEANT && compte.getDossierId() != null && compte.isActif();
+		return compte.getRole() == Role.DIRIGEANT && compte.isActif();
 	}
 
 	private static Optional<Facture.Sens> sens(String valeur) {

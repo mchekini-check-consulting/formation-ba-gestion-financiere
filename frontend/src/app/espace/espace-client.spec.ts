@@ -3,9 +3,20 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SessionService } from '../session/session.service';
 import { EspaceClient, MESSAGE_SUPPRIMEE, MESSAGE_TROP_DE_FICHIERS, resumeDepot } from './espace-client';
-import { FactureDeposee, MESSAGE_FORMAT, MESSAGE_TAILLE, TAILLE_MAX, refusAvantEnvoi } from './espace-client.service';
+import {
+  Entreprise,
+  EspaceClientService,
+  FactureDeposee,
+  MESSAGE_FORMAT,
+  MESSAGE_TAILLE,
+  TAILLE_MAX,
+  refusAvantEnvoi,
+} from './espace-client.service';
 
 const URL = '/api/espace-client/factures';
+const ENTREPRISES = '/api/espace-client/entreprises';
+const BOULANGERIE: Entreprise = { id: 42, raisonSociale: 'Boulangerie Martin' };
+const PATISSERIE: Entreprise = { id: 43, raisonSociale: 'Pâtisserie Martin' };
 const INDISPONIBLE = 'Le service est momentanément indisponible. Réessayez.';
 
 const TICKET: FactureDeposee = {
@@ -58,11 +69,12 @@ describe('Espace client du dirigeant (US-15, US-38, US-16)', () => {
 
   afterEach(() => http.verify());
 
-  async function ouvrir(factures: FactureDeposee[] = [TICKET, LOYER]) {
+  async function ouvrir(factures: FactureDeposee[] = [TICKET, LOYER], entreprises: Entreprise[] = [BOULANGERIE]) {
     const fixture: ComponentFixture<EspaceClient> = TestBed.createComponent(EspaceClient);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('Chargement…');
+    http.expectOne(ENTREPRISES).flush(entreprises);
     http.expectOne(`${URL}?sens=ACHAT`).flush(factures);
     await fixture.whenStable();
     return { fixture, page };
@@ -91,6 +103,7 @@ describe('Espace client du dirigeant (US-15, US-38, US-16)', () => {
     const fixture = TestBed.createComponent(EspaceClient);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
+    http.expectOne(ENTREPRISES).flush([]);
     http.expectOne(`${URL}?sens=ACHAT`).flush({ message }, { status: 403, statusText: 'Forbidden' });
     await fixture.whenStable();
     expect(page.querySelector('.alerte')?.textContent).toBe(message);
@@ -290,8 +303,77 @@ describe('Espace client du dirigeant (US-15, US-38, US-16)', () => {
   it('liste indisponible', async () => {
     const fixture = TestBed.createComponent(EspaceClient);
     await fixture.whenStable();
+    http.expectOne(ENTREPRISES).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(`${URL}?sens=ACHAT`).flush(null, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent).toBe(INDISPONIBLE);
+  });
+
+  function selecteur(page: HTMLElement): HTMLSelectElement | null {
+    return page.querySelector<HTMLSelectElement>('.selecteur select');
+  }
+
+  it('US-17 RG2 : une seule entreprise -> pas de sélecteur', async () => {
+    const { page } = await ouvrir([]);
+    expect(selecteur(page)).toBeNull();
+    expect(page.querySelector('.sous-titre')?.textContent).not.toContain('rangées dans');
+  });
+
+  it('US-17 RG2, RG3, CA2 : deux entreprises -> sélecteur ; dépôts, liste et suppressions dans celle choisie', async () => {
+    const { fixture, page } = await ouvrir([], [BOULANGERIE, PATISSERIE]);
+    const liste = selecteur(page) as HTMLSelectElement;
+    expect(Array.from(liste.options).map((o) => o.textContent?.trim())).toEqual([
+      'Boulangerie Martin',
+      'Pâtisserie Martin',
+    ]);
+    expect(liste.value).toBe('42');
+    expect(page.querySelector('.sous-titre strong')?.textContent).toBe('Boulangerie Martin');
+
+    liste.value = '43';
+    liste.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=43`).flush([TICKET]);
+    await fixture.whenStable();
+    expect(page.querySelector('.sous-titre strong')?.textContent).toBe('Pâtisserie Martin');
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBe(43);
+
+    fixture.componentInstance.deposer([fichier('farine.pdf', 'application/pdf')]);
+    const envoi = http.expectOne(`${URL}?sens=ACHAT&entreprise=43`);
+    expect(envoi.request.method).toBe('POST');
+    envoi.flush({ ...TICKET, nomFichier: 'farine.pdf' });
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=43`).flush([TICKET]);
+
+    fixture.componentInstance.confirmerSuppression(TICKET);
+    const suppression = http.expectOne(`${URL}/7?entreprise=43`);
+    expect(suppression.request.method).toBe('DELETE');
+    suppression.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('US-17 : réponse d’une ancienne entreprise ignorée après un changement', async () => {
+    const { fixture, page } = await ouvrir([], [BOULANGERIE, PATISSERIE]);
+    onglets(page)[1].click();
+    await fixture.whenStable();
+    const ancienne = http.expectOne(`${URL}?sens=VENTE`);
+    fixture.componentInstance.choisirEntreprise('43');
+    ancienne.flush([TICKET]);
+    http.expectOne(`${URL}?sens=VENTE&entreprise=43`).flush([]);
+    await fixture.whenStable();
+    expect(lignes(page)).toEqual([]);
+  });
+
+  it('US-17 RG4 : entreprise choisie gardée d’un écran à l’autre ; celle d’un autre compte est oubliée', async () => {
+    TestBed.inject(EspaceClientService).entreprise.set(99);
+    const fixture = TestBed.createComponent(EspaceClient);
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=99`).flush(
+      { message: 'Entreprise introuvable ou accès non autorisé' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    http.expectOne(ENTREPRISES).flush([BOULANGERIE, PATISSERIE]);
+    http.expectOne(`${URL}?sens=ACHAT`).flush([LOYER]);
+    await fixture.whenStable();
+    expect(TestBed.inject(EspaceClientService).entreprise()).toBeNull();
+    expect(lignes(fixture.nativeElement as HTMLElement).map((l) => l[0])).toEqual(['loyer.pdf']);
   });
 });

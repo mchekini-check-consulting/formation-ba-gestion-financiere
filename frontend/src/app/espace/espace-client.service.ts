@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiBase } from '../api';
 import { Sens, Statut } from '../dossiers/facture.service';
@@ -16,6 +16,12 @@ export interface FactureDeposee {
   supprimable: boolean;
   statut: Statut;
   motif: string | null;
+}
+
+/** US-17 RG2 : une entreprise du sélecteur de l'espace client. */
+export interface Entreprise {
+  id: number;
+  raisonSociale: string;
 }
 
 /** US-15 RG1 : PDF, JPG ou PNG, 10 Mo maximum, 20 fichiers par dépôt. */
@@ -40,24 +46,45 @@ export function refusAvantEnvoi(fichier: File): string | null {
   return null;
 }
 
-/** Espace client du dirigeant (US-15, US-38, US-16) : appels au backend (via le gateway). */
+/** Paramètres d'un appel : l'onglet, et l'entreprise sélectionnée s'il y en a une (US-17 RG3). */
+function parametres(sens: Sens | null, entreprise: number | null): HttpParams {
+  let params = new HttpParams();
+  if (sens) {
+    params = params.set('sens', sens);
+  }
+  return entreprise === null ? params : params.set('entreprise', entreprise);
+}
+
+/**
+ * Espace client du dirigeant (US-15, US-38, US-16, US-17) : appels au backend (via le gateway).
+ * Sans entreprise sélectionnée, le backend prend la première du dirigeant.
+ */
 @Injectable({ providedIn: 'root' })
 export class EspaceClientService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${apiBase()}/espace-client/factures`;
+  private readonly base = `${apiBase()}/espace-client`;
+  private readonly url = `${this.base}/factures`;
 
-  lister(sens: Sens): Observable<FactureDeposee[]> {
-    return this.http.get<FactureDeposee[]>(this.url, { params: new HttpParams().set('sens', sens) });
+  /** US-17 RG4 : entreprise sélectionnée, partagée par tous les écrans de l'espace client. */
+  readonly entreprise = signal<number | null>(null);
+
+  /** US-17 RG2 : les entreprises du dirigeant connecté. */
+  entreprises(): Observable<Entreprise[]> {
+    return this.http.get<Entreprise[]>(`${this.base}/entreprises`);
+  }
+
+  lister(sens: Sens, entreprise: number | null = null): Observable<FactureDeposee[]> {
+    return this.http.get<FactureDeposee[]>(this.url, { params: parametres(sens, entreprise) });
   }
 
   /** Un fichier par appel (US-15) : un fichier refusé n'empêche pas les autres (RG2). */
-  deposer(sens: Sens, fichier: File): Observable<FactureDeposee> {
+  deposer(sens: Sens, fichier: File, entreprise: number | null = null): Observable<FactureDeposee> {
     const corps = new FormData();
     corps.append('fichier', fichier, fichier.name);
-    return this.http.post<FactureDeposee>(this.url, corps, { params: new HttpParams().set('sens', sens) });
+    return this.http.post<FactureDeposee>(this.url, corps, { params: parametres(sens, entreprise) });
   }
 
-  supprimer(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${id}`);
+  supprimer(id: number, entreprise: number | null = null): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`, { params: parametres(null, entreprise) });
   }
 }

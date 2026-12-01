@@ -27,6 +27,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.example.gestionfinanciere.cabinet.Cabinet;
 import com.example.gestionfinanciere.cabinet.ValidationInscription;
+import com.example.gestionfinanciere.compte.AccesEspaceClient;
+import com.example.gestionfinanciere.compte.AccesEspaceClientRepository;
 import com.example.gestionfinanciere.compte.Compte;
 import com.example.gestionfinanciere.compte.CompteRepository;
 import com.example.gestionfinanciere.compte.HorlogeReglable;
@@ -49,6 +51,7 @@ class InvitationDirigeantServiceTest {
 
 	private final DossierRepository dossiers = mock(DossierRepository.class);
 	private final CompteRepository comptes = mock(CompteRepository.class);
+	private final AccesEspaceClientRepository acces = mock(AccesEspaceClientRepository.class);
 	private final InvitationRepository invitations = mock(InvitationRepository.class);
 	private final EnvoiEmail emails = mock(EnvoiEmail.class);
 
@@ -57,7 +60,7 @@ class InvitationDirigeantServiceTest {
 	private final Dossier boulangerie = new Dossier(cabinet, "Boulangerie Leroy SARL", "812345678", jean, MAINTENANT);
 
 	private InvitationDirigeantService service() {
-		return new InvitationDirigeantService(dossiers, comptes, invitations, new BCryptPasswordEncoder(4),
+		return new InvitationDirigeantService(dossiers, comptes, acces, invitations, new BCryptPasswordEncoder(4),
 				new HorlogeReglable(MAINTENANT), emails, "https://frontend.test");
 	}
 
@@ -99,6 +102,12 @@ class InvitationDirigeantServiceTest {
 		assertFalse(dirigeante.isActif()); // RG3 : Invité, puis Actif à l'activation (US-08)
 		assertEquals("Sophie Martin", dirigeante.getNomAffiche());
 		assertEquals("sophie.martin@boulangerie-test.fr", dirigeante.getEmail());
+		// US-17 RG1 : accès à l'entreprise enregistré pour ce compte.
+		ArgumentCaptor<AccesEspaceClient> nouvelAcces = ArgumentCaptor.forClass(AccesEspaceClient.class);
+		verify(acces).save(nouvelAcces.capture());
+		assertEquals(42L, nouvelAcces.getValue().getDossierId());
+		assertEquals(dirigeante, nouvelAcces.getValue().getCompte());
+		assertEquals(MAINTENANT, nouvelAcces.getValue().getAjouteLe());
 
 		// RG2 : lien valable 7 jours ; seule l'empreinte du jeton est stockée.
 		ArgumentCaptor<Invitation> invitation = ArgumentCaptor.forClass(Invitation.class);
@@ -139,10 +148,11 @@ class InvitationDirigeantServiceTest {
 		when(comptes.findByEmail("sophie.martin@boulangerie-test.fr")).thenReturn(Optional.of(jean));
 		assertEquals(ResultatInvitationDirigeant.Statut.EMAIL_DEJA_UTILISE,
 				service().inviter(jean, 42L, sophie()).statut());
-		when(comptes.existsByDossierId(42L)).thenReturn(true);
+		when(acces.existsByDossierId(42L)).thenReturn(true);
 		assertEquals(ResultatInvitationDirigeant.Statut.ETAT_INCOMPATIBLE,
 				service().inviter(jean, 42L, sophie()).statut());
 		verify(comptes, never()).save(any());
+		verify(acces, never()).save(any());
 	}
 
 	// RG2 : « Renvoyer l'invitation » : nouveau lien, l'ancien est annulé.
@@ -151,7 +161,7 @@ class InvitationDirigeantServiceTest {
 		Compte sophie = Compte.dirigeantInvite(42L, "sophie.martin@boulangerie-test.fr", "x", "Sophie Martin");
 		ReflectionTestUtils.setField(sophie, "id", 50L);
 		Invitation ancienne = new Invitation(sophie, jean, "ancienne", MAINTENANT.minusSeconds(60), MAINTENANT);
-		when(comptes.findFirstByDossierIdOrderByIdDesc(42L)).thenReturn(Optional.of(sophie));
+		when(acces.findFirstByDossierIdOrderByIdDesc(42L)).thenReturn(Optional.of(new AccesEspaceClient(sophie, 42L, MAINTENANT)));
 		when(invitations.findByCompteIdAndUtiliseeLeIsNullAndAnnuleeLeIsNull(50L)).thenReturn(List.of(ancienne));
 
 		ResultatInvitationDirigeant resultat = service().renvoyer(jean, 42L);
@@ -176,7 +186,7 @@ class InvitationDirigeantServiceTest {
 		// Actif : l'espace est déjà activé.
 		Compte active = Compte.dirigeantInvite(42L, "s@test.fr", "x", "Sophie");
 		ReflectionTestUtils.setField(active, "actif", true);
-		when(comptes.findFirstByDossierIdOrderByIdDesc(42L)).thenReturn(Optional.of(active));
+		when(acces.findFirstByDossierIdOrderByIdDesc(42L)).thenReturn(Optional.of(new AccesEspaceClient(active, 42L, MAINTENANT)));
 		assertEquals(ResultatInvitationDirigeant.Statut.ETAT_INCOMPATIBLE, service().renvoyer(jean, 42L).statut());
 		verify(invitations, never()).save(any());
 	}
@@ -203,6 +213,52 @@ class InvitationDirigeantServiceTest {
 				assertFalse(texte.toLowerCase().contains("sophie"));
 			}
 		}
+	}
+
+	// US-17 RG1, CA1 : Sophie a déjà un compte actif ; le cabinet ajoute la Boulangerie à son compte,
+	// sans nouveau compte ni nouveau mot de passe, et elle en est informée par email.
+	@Test
+	void us17Ca1EntrepriseAjouteeAuCompteActif() {
+		Compte sophie = Compte.dirigeantInvite(41L, "sophie.martin@boulangerie-test.fr", "x", "Sophie Martin");
+		ReflectionTestUtils.setField(sophie, "id", 50L);
+		sophie.activer("mot-de-passe");
+		when(comptes.findByEmail("sophie.martin@boulangerie-test.fr")).thenReturn(Optional.of(sophie));
+
+		ResultatInvitationDirigeant resultat = service().inviter(jean, 42L, sophie());
+
+		assertEquals(ResultatInvitationDirigeant.Statut.AJOUTEE, resultat.statut());
+		verify(comptes, never()).save(any());
+		verify(invitations, never()).save(any());
+		ArgumentCaptor<AccesEspaceClient> nouvelAcces = ArgumentCaptor.forClass(AccesEspaceClient.class);
+		verify(acces).save(nouvelAcces.capture());
+		assertEquals(sophie, nouvelAcces.getValue().getCompte());
+		assertEquals(42L, nouvelAcces.getValue().getDossierId());
+		ArgumentCaptor<String> corps = ArgumentCaptor.forClass(String.class);
+		verify(emails).envoyer(eq("sophie.martin@boulangerie-test.fr"),
+				eq("Cabinet Test a ajouté Boulangerie Leroy SARL à votre espace client Pointéo"), corps.capture());
+		assertTrue(corps.getValue().contains("Bonjour Sophie Martin"));
+		assertTrue(corps.getValue().contains("https://frontend.test/connexion"));
+		assertFalse(corps.getValue().contains("jeton"));
+	}
+
+	// US-17 RG1 : compte dirigeant pas encore activé -> entreprise ajoutée, nouveau lien (l'ancien annulé).
+	@Test
+	void us17EntrepriseAjouteeAuCompteInvite() {
+		Compte sophie = Compte.dirigeantInvite(41L, "sophie.martin@boulangerie-test.fr", "x", "Sophie Martin");
+		ReflectionTestUtils.setField(sophie, "id", 50L);
+		Invitation ancienne = new Invitation(sophie, jean, "ancienne", MAINTENANT.minusSeconds(60), MAINTENANT);
+		when(comptes.findByEmail("sophie.martin@boulangerie-test.fr")).thenReturn(Optional.of(sophie));
+		when(invitations.findByCompteIdAndUtiliseeLeIsNullAndAnnuleeLeIsNull(50L)).thenReturn(List.of(ancienne));
+
+		ResultatInvitationDirigeant resultat = service().inviter(jean, 42L, sophie());
+
+		assertEquals(ResultatInvitationDirigeant.Statut.ENVOYEE, resultat.statut());
+		assertEquals(MAINTENANT, ancienne.getAnnuleeLe());
+		verify(comptes, never()).save(any());
+		verify(acces).save(any(AccesEspaceClient.class));
+		verify(invitations).save(any(Invitation.class));
+		verify(emails).envoyer(eq("sophie.martin@boulangerie-test.fr"),
+				eq("Cabinet Test vous invite sur votre espace client Pointéo"), anyString());
 	}
 
 }

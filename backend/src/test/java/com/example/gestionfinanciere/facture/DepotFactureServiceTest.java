@@ -74,7 +74,7 @@ class DepotFactureServiceTest {
 	// US-15 CA1 : la facture est rangée dans le dossier de Sophie, onglet Factures fournisseurs (RG3).
 	@Test
 	void us15Ca1FactureFournisseurDeposee() {
-		ResultatDepot resultat = service.deposer(sophie, Facture.Sens.ACHAT, "facture-moulins-bertrand-0142.pdf", PDF);
+		ResultatDepot resultat = service.deposer(sophie, 42L, Facture.Sens.ACHAT, "facture-moulins-bertrand-0142.pdf", PDF);
 
 		assertEquals(ResultatDepot.Statut.DEPOSEE, resultat.statut());
 		assertEquals(new FactureDeposee(5L, "facture-moulins-bertrand-0142.pdf", MAINTENANT, Facture.Sens.ACHAT, true,
@@ -96,7 +96,7 @@ class DepotFactureServiceTest {
 	// US-38 CA1 : facture client rangée dans les ventes seulement.
 	@Test
 	void us38Ca1FactureClientDansLesVentes() {
-		service.deposer(sophie, Facture.Sens.VENTE, "facture-client-FC-2026-031.pdf", PDF);
+		service.deposer(sophie, 42L, Facture.Sens.VENTE, "facture-client-FC-2026-031.pdf", PDF);
 
 		ArgumentCaptor<Facture> enregistree = ArgumentCaptor.forClass(Facture.class);
 		verify(factures).save(enregistree.capture());
@@ -110,16 +110,16 @@ class DepotFactureServiceTest {
 	@Test
 	void us15Ca2FormatEtTaille() {
 		assertEquals(ResultatDepot.Statut.FORMAT_REFUSE,
-				service.deposer(sophie, Facture.Sens.ACHAT, "releve.xlsx", new byte[] { 'P', 'K', 3, 4 }).statut());
+				service.deposer(sophie, 42L, Facture.Sens.ACHAT, "releve.xlsx", new byte[] { 'P', 'K', 3, 4 }).statut());
 		assertEquals(ResultatDepot.Statut.FORMAT_REFUSE,
-				service.deposer(sophie, Facture.Sens.ACHAT, "faux.pdf", "bonjour".getBytes(StandardCharsets.UTF_8))
+				service.deposer(sophie, 42L, Facture.Sens.ACHAT, "faux.pdf", "bonjour".getBytes(StandardCharsets.UTF_8))
 						.statut());
-		assertEquals(ResultatDepot.Statut.FORMAT_REFUSE, service.deposer(sophie, Facture.Sens.ACHAT, "vide.pdf", null)
+		assertEquals(ResultatDepot.Statut.FORMAT_REFUSE, service.deposer(sophie, 42L, Facture.Sens.ACHAT, "vide.pdf", null)
 				.statut());
 		byte[] gros = new byte[(int) DepotFactureService.TAILLE_MAX + 1];
 		System.arraycopy(PDF, 0, gros, 0, PDF.length);
 		assertEquals(ResultatDepot.Statut.TROP_VOLUMINEUX,
-				service.deposer(sophie, Facture.Sens.ACHAT, "gros.pdf", gros).statut());
+				service.deposer(sophie, 42L, Facture.Sens.ACHAT, "gros.pdf", gros).statut());
 		verify(factures, never()).save(any());
 	}
 
@@ -127,7 +127,7 @@ class DepotFactureServiceTest {
 	void dossierDuDirigeantDisparu() {
 		when(dossiers.findById(42L)).thenReturn(Optional.empty());
 		assertEquals(ResultatDepot.Statut.FORMAT_REFUSE,
-				service.deposer(sophie, Facture.Sens.ACHAT, "facture.pdf", PDF).statut());
+				service.deposer(sophie, 42L, Facture.Sens.ACHAT, "facture.pdf", PDF).statut());
 	}
 
 	// Nom affiché : sans chemin, sans caractères de contrôle, jamais vide, 255 caractères au plus.
@@ -147,7 +147,7 @@ class DepotFactureServiceTest {
 		when(factures.findByDossierIdAndSensAndDeposeeParIdOrderByDeposeeLeDescIdDesc(42L, Facture.Sens.ACHAT, 9L))
 				.thenReturn(List.of(depot("ticket-carburant.jpg", null), depot("loyer.pdf", MAINTENANT)));
 
-		List<FactureDeposee> liste = service.lister(sophie, Facture.Sens.ACHAT);
+		List<FactureDeposee> liste = service.lister(sophie, 42L, Facture.Sens.ACHAT);
 
 		assertEquals(List.of("ticket-carburant.jpg", "loyer.pdf"), liste.stream().map(FactureDeposee::nomFichier).toList());
 		assertEquals(List.of(true, false), liste.stream().map(FactureDeposee::supprimable).toList());
@@ -159,7 +159,7 @@ class DepotFactureServiceTest {
 		Facture ticket = depot("ticket-carburant.jpg", null);
 		when(factures.findByIdAndDossierIdAndDeposeeParId(5L, 42L, 9L)).thenReturn(Optional.of(ticket));
 
-		assertEquals(DepotFactureService.ResultatSuppression.SUPPRIMEE, service.supprimer(sophie, 5L));
+		assertEquals(DepotFactureService.ResultatSuppression.SUPPRIMEE, service.supprimer(sophie, 42L, 5L));
 		verify(factures).delete(ticket);
 	}
 
@@ -169,8 +169,8 @@ class DepotFactureServiceTest {
 		when(factures.findByIdAndDossierIdAndDeposeeParId(5L, 42L, 9L))
 				.thenReturn(Optional.of(depot("ticket.jpg", MAINTENANT)));
 
-		assertEquals(DepotFactureService.ResultatSuppression.DEJA_OUVERTE, service.supprimer(sophie, 5L));
-		assertEquals(DepotFactureService.ResultatSuppression.INTROUVABLE, service.supprimer(sophie, 6L));
+		assertEquals(DepotFactureService.ResultatSuppression.DEJA_OUVERTE, service.supprimer(sophie, 42L, 5L));
+		assertEquals(DepotFactureService.ResultatSuppression.INTROUVABLE, service.supprimer(sophie, 42L, 6L));
 		verify(factures, never()).delete(any());
 	}
 
@@ -184,7 +184,7 @@ class DepotFactureServiceTest {
 
 		assertFalse(FactureDeposee.de(traitee).supprimable());
 		assertEquals(Facture.Statut.TRAITEE, FactureDeposee.de(traitee).statut());
-		assertEquals(DepotFactureService.ResultatSuppression.DEJA_TRAITEE, service.supprimer(sophie, 5L));
+		assertEquals(DepotFactureService.ResultatSuppression.DEJA_TRAITEE, service.supprimer(sophie, 42L, 5L));
 		verify(factures, never()).delete(any());
 	}
 
@@ -204,8 +204,8 @@ class DepotFactureServiceTest {
 	@Test
 	void logsSansNomDeFichier() {
 		try (JournalCapture journal = JournalCapture.de(EvenementMetier.class)) {
-			service.deposer(sophie, Facture.Sens.ACHAT, "facture-moulins-bertrand-0142.pdf", PDF);
-			service.deposer(sophie, Facture.Sens.ACHAT, "releve.xlsx", new byte[] { 1 });
+			service.deposer(sophie, 42L, Facture.Sens.ACHAT, "facture-moulins-bertrand-0142.pdf", PDF);
+			service.deposer(sophie, 42L, Facture.Sens.ACHAT, "releve.xlsx", new byte[] { 1 });
 
 			ILoggingEvent depot = journal.seule(Level.INFO);
 			assertEquals("espace_client.depot", depot.getMDCPropertyMap().get("event"));
