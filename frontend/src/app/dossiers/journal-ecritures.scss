@@ -179,8 +179,12 @@ tfoot {
   cursor: pointer;
 }
 
+// Ligne du journal qui porte le formulaire, juste sous l'écriture ouverte.
+tbody tr.edition > td {
+  padding: 4px 14px 16px;
+}
+
 .panneau {
-  flex: 1 1 320px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -211,6 +215,10 @@ tfoot {
       background: #eef2f7;
       color: $gris;
     }
+  }
+
+  .lignes {
+    min-width: 0;
   }
 
   .lignes td {
