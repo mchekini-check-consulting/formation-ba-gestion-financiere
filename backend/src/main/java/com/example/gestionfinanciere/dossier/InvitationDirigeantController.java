@@ -92,6 +92,8 @@ public class InvitationDirigeantController {
 		return switch (resultat.statut()) {
 			case ENVOYEE -> ResponseEntity.status(envoyee)
 					.body(new InvitationEnvoyee(EtatEspaceClient.INVITE));
+			// US-17 RG1 : dirigeant déjà actif, l'entreprise est tout de suite dans son espace.
+			case AJOUTEE -> ResponseEntity.status(envoyee).body(new InvitationEnvoyee(EtatEspaceClient.ACTIF));
 			case INVALIDE -> ResponseEntity.badRequest()
 					.body(new ErreursFormulaire(DossierController.MESSAGE_FORMULAIRE, resultat.erreurs()));
 			case INTROUVABLE -> DossierController.introuvable();

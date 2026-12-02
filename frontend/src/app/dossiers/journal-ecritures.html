@@ -100,6 +100,15 @@
                     </td>
                   </tr>
                 }
+                @if (ouverte(); as o) {
+                  @if (o.id === e.id) {
+                    <tr class="edition">
+                      <td colspan="7">
+                        <ng-container *ngTemplateOutlet="panneau; context: { $implicit: o }" />
+                      </td>
+                    </tr>
+                  }
+                }
               </tbody>
             } @empty {
               <tbody>
@@ -120,102 +129,6 @@
         </div>
       </section>
 
-      @if (ouverte(); as e) {
-        <section class="panneau" aria-labelledby="titre-modifier">
-          <header class="titre">
-            <h3 id="titre-modifier">{{ e.exportee ? 'Écriture' : 'Modifier l’écriture' }} {{ e.piece ?? '' }}</h3>
-            @if (e.exportee) {
-              <span class="marque">Exportée</span>
-            } @else {
-              <span class="marque marque--ouverte">Non exportée</span>
-            }
-          </header>
-          <p class="muted">Date {{ date(e.date) }} · Pièce {{ e.piece ?? '—' }}</p>
-
-          <label class="champ">
-            <span>Libellé</span>
-            <input aria-label="Libellé" [value]="libelle()" [disabled]="e.exportee" (input)="changerLibelle(valeur($event))" />
-          </label>
-
-          <table class="lignes">
-            <thead>
-              <tr>
-                <th scope="col">Compte</th>
-                <th scope="col" class="nombre">Débit</th>
-                <th scope="col" class="nombre">Crédit</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (l of lignes(); track $index; let i = $index) {
-                <tr>
-                  <td>
-                    <input
-                      [attr.aria-label]="'Compte de la ligne ' + (i + 1)"
-                      [value]="l.numeroCompte"
-                      [disabled]="e.exportee"
-                      (input)="changerLigne(i, 'numeroCompte', valeur($event))"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      class="nombre"
-                      inputmode="decimal"
-                      [attr.aria-label]="'Débit de la ligne ' + (i + 1)"
-                      [value]="l.debit"
-                      [disabled]="e.exportee"
-                      (input)="changerLigne(i, 'debit', valeur($event))"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      class="nombre"
-                      inputmode="decimal"
-                      [attr.aria-label]="'Crédit de la ligne ' + (i + 1)"
-                      [value]="l.credit"
-                      [disabled]="e.exportee"
-                      (input)="changerLigne(i, 'credit', valeur($event))"
-                    />
-                  </td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">Total</th>
-                <td class="nombre">{{ total(totalDebit()) }}</td>
-                <td class="nombre">{{ total(totalCredit()) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-
-          @if (!e.exportee) {
-            @if (desequilibre(); as d) {
-              <p class="alerte" role="alert">{{ d }}</p>
-            } @else if (montantsInvalides()) {
-              <p class="alerte" role="alert">{{ messageMontant }}</p>
-            }
-          }
-          @if (erreurFormulaire(); as m) {
-            <p class="alerte" role="alert">{{ m }}</p>
-          }
-          @if (e.modifieePar && e.modifieeLe) {
-            <!-- RG4 -->
-            <p class="muted modification">Modifiée par {{ e.modifieePar }} le {{ quand(e.modifieeLe) }}</p>
-          }
-          @if (enregistree()) {
-            <p class="succes" role="status">Écriture enregistrée</p>
-          }
-
-          <div class="actions">
-            <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
-              {{ e.exportee ? 'Fermer' : 'Annuler' }}
-            </button>
-            @if (!e.exportee) {
-              <button type="button" class="bouton" [disabled]="!enregistrable()" (click)="enregistrer()">Enregistrer</button>
-            }
-          </div>
-        </section>
-      }
     </div>
   }
 } @else if (erreur(); as m) {
@@ -223,3 +136,101 @@
 } @else {
   <p class="muted">Chargement…</p>
 }
+
+<!-- Formulaire d'une écriture, affiché juste sous elle dans le journal. -->
+<ng-template #panneau let-e>
+      <section class="panneau" aria-labelledby="titre-modifier">
+        <header class="titre">
+          <h3 id="titre-modifier">{{ e.exportee ? 'Écriture' : 'Modifier l’écriture' }} {{ e.piece ?? '' }}</h3>
+          @if (e.exportee) {
+            <span class="marque">Exportée</span>
+          } @else {
+            <span class="marque marque--ouverte">Non exportée</span>
+          }
+        </header>
+        <p class="muted">Date {{ date(e.date) }} · Pièce {{ e.piece ?? '—' }}</p>
+
+        <label class="champ">
+          <span>Libellé</span>
+          <input aria-label="Libellé" [value]="libelle()" [disabled]="e.exportee" (input)="changerLibelle(valeur($event))" />
+        </label>
+
+        <table class="lignes">
+          <thead>
+            <tr>
+              <th scope="col">Compte</th>
+              <th scope="col" class="nombre">Débit</th>
+              <th scope="col" class="nombre">Crédit</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lignes(); track $index; let i = $index) {
+              <tr>
+                <td>
+                  <input
+                    [attr.aria-label]="'Compte de la ligne ' + (i + 1)"
+                    [value]="l.numeroCompte"
+                    [disabled]="e.exportee"
+                    (input)="changerLigne(i, 'numeroCompte', valeur($event))"
+                  />
+                </td>
+                <td>
+                  <input
+                    class="nombre"
+                    inputmode="decimal"
+                    [attr.aria-label]="'Débit de la ligne ' + (i + 1)"
+                    [value]="l.debit"
+                    [disabled]="e.exportee"
+                    (input)="changerLigne(i, 'debit', valeur($event))"
+                  />
+                </td>
+                <td>
+                  <input
+                    class="nombre"
+                    inputmode="decimal"
+                    [attr.aria-label]="'Crédit de la ligne ' + (i + 1)"
+                    [value]="l.credit"
+                    [disabled]="e.exportee"
+                    (input)="changerLigne(i, 'credit', valeur($event))"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="nombre">{{ total(totalDebit()) }}</td>
+              <td class="nombre">{{ total(totalCredit()) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        @if (!e.exportee) {
+          @if (desequilibre(); as d) {
+            <p class="alerte" role="alert">{{ d }}</p>
+          } @else if (montantsInvalides()) {
+            <p class="alerte" role="alert">{{ messageMontant }}</p>
+          }
+        }
+        @if (erreurFormulaire(); as m) {
+          <p class="alerte" role="alert">{{ m }}</p>
+        }
+        @if (e.modifieePar && e.modifieeLe) {
+          <!-- RG4 -->
+          <p class="muted modification">Modifiée par {{ e.modifieePar }} le {{ quand(e.modifieeLe) }}</p>
+        }
+        @if (enregistree()) {
+          <p class="succes" role="status">Écriture enregistrée</p>
+        }
+
+        <div class="actions">
+          <button type="button" class="bouton bouton--secondaire" (click)="fermer()">
+            {{ e.exportee ? 'Fermer' : 'Annuler' }}
+          </button>
+          @if (!e.exportee) {
+            <button type="button" class="bouton" [disabled]="!enregistrable()" (click)="enregistrer()">Enregistrer</button>
+          }
+        </div>
+      </section>
+</ng-template>

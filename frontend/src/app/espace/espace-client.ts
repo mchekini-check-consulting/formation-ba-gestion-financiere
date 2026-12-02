@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { LIBELLES_STATUT, PASTILLES_STATUT, Sens, formaterDepot } from '../dossiers/facture.service';
 import { SessionService } from '../session/session.service';
@@ -50,13 +50,15 @@ export function resumeDepot(deposees: number, refus: FichierRefuse[]): string {
 /**
  * Espace client du dirigeant (page d'arrivée après la connexion, US-03 RG3) : US-15 déposer
  * ses factures fournisseurs, US-38 ses factures clients, US-16 suivre et supprimer ses dépôts.
+ * US-17 : l'entreprise choisie dans le menu (dès 2 entreprises) est celle dont on voit et dépose
+ * les factures ; changer d'entreprise recharge la liste.
  */
 @Component({
   selector: 'app-espace-client',
   templateUrl: './espace-client.html',
   styleUrl: './espace-client.scss',
 })
-export class EspaceClient implements OnInit {
+export class EspaceClient {
   private readonly session = inject(SessionService);
   private readonly espace = inject(EspaceClientService);
 
@@ -64,6 +66,10 @@ export class EspaceClient implements OnInit {
   protected readonly onglets = ONGLETS_ESPACE;
   protected readonly pastilles = PASTILLES_STATUT;
   protected readonly sens = signal<Sens>('ACHAT');
+  /** Maquette « Espace client » : « Données de <entreprise> » rappelé sous le titre dès 2 entreprises. */
+  protected readonly donneesDe = computed(() =>
+    this.espace.entreprises().length > 1 ? (this.espace.entrepriseAffichee()?.raisonSociale ?? null) : null,
+  );
   protected readonly factures = signal<FactureDeposee[] | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly envoiEnCours = signal(false);
@@ -72,8 +78,17 @@ export class EspaceClient implements OnInit {
   protected readonly aConfirmer = signal<number | null>(null);
   protected readonly messageSuppression = signal<string | null>(null);
 
-  ngOnInit(): void {
-    this.charger();
+  constructor() {
+    // Au chargement, puis à chaque changement d'entreprise dans le menu (US-17 RG3).
+    effect(() => {
+      this.espace.entreprise();
+      untracked(() => {
+        this.resultat.set(null);
+        this.messageSuppression.set(null);
+        this.aConfirmer.set(null);
+        this.charger();
+      });
+    });
   }
 
   choisir(sens: Sens): void {
@@ -86,11 +101,12 @@ export class EspaceClient implements OnInit {
 
   private charger(): void {
     const sens = this.sens();
+    const entreprise = this.espace.entreprise();
     this.factures.set(null);
     this.erreur.set(null);
-    this.espace.lister(sens).subscribe({
+    this.espace.lister(sens, entreprise).subscribe({
       next: (liste) => {
-        if (this.sens() === sens) {
+        if (this.sens() === sens && this.espace.entreprise() === entreprise) {
           this.factures.set(liste);
         }
       },
@@ -129,6 +145,7 @@ export class EspaceClient implements OnInit {
       return;
     }
     const sens = this.sens();
+    const entreprise = this.espace.entreprise();
     this.envoiEnCours.set(true);
     this.resultat.set(null);
     from(fichiers)
@@ -138,7 +155,7 @@ export class EspaceClient implements OnInit {
           if (motif) {
             return of<FichierRefuse | null>({ nom: fichier.name, motif });
           }
-          return this.espace.deposer(sens, fichier).pipe(
+          return this.espace.deposer(sens, fichier, entreprise).pipe(
             map(() => null),
             catchError((err: HttpErrorResponse) =>
               of<FichierRefuse | null>({
@@ -155,7 +172,7 @@ export class EspaceClient implements OnInit {
         const deposees = fichiers.length - refus.length;
         this.resultat.set({ message: resumeDepot(deposees, refus), refus });
         this.envoiEnCours.set(false);
-        if (deposees > 0 && this.sens() === sens) {
+        if (deposees > 0 && this.sens() === sens && this.espace.entreprise() === entreprise) {
           this.charger();
         }
       });
@@ -173,7 +190,7 @@ export class EspaceClient implements OnInit {
 
   confirmerSuppression(facture: FactureDeposee): void {
     this.aConfirmer.set(null);
-    this.espace.supprimer(facture.id).subscribe({
+    this.espace.supprimer(facture.id, this.espace.entreprise()).subscribe({
       next: () => {
         this.factures.update((liste) => liste?.filter((f) => f.id !== facture.id) ?? liste);
         this.messageSuppression.set(MESSAGE_SUPPRIMEE);

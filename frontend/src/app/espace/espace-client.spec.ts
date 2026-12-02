@@ -3,9 +3,19 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SessionService } from '../session/session.service';
 import { EspaceClient, MESSAGE_SUPPRIMEE, MESSAGE_TROP_DE_FICHIERS, resumeDepot } from './espace-client';
-import { FactureDeposee, MESSAGE_FORMAT, MESSAGE_TAILLE, TAILLE_MAX, refusAvantEnvoi } from './espace-client.service';
+import {
+  Entreprise,
+  EspaceClientService,
+  FactureDeposee,
+  MESSAGE_FORMAT,
+  MESSAGE_TAILLE,
+  TAILLE_MAX,
+  refusAvantEnvoi,
+} from './espace-client.service';
 
 const URL = '/api/espace-client/factures';
+const BOULANGERIE: Entreprise = { id: 42, raisonSociale: 'Boulangerie Martin', siren: '812345679' };
+const PATISSERIE: Entreprise = { id: 43, raisonSociale: 'Pâtisserie Martin', siren: '812345680' };
 const INDISPONIBLE = 'Le service est momentanément indisponible. Réessayez.';
 
 const TICKET: FactureDeposee = {
@@ -293,5 +303,65 @@ describe('Espace client du dirigeant (US-15, US-38, US-16)', () => {
     http.expectOne(`${URL}?sens=ACHAT`).flush(null, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent).toBe(INDISPONIBLE);
+  });
+
+  function choisir(entreprises: Entreprise[], id: number | null) {
+    const service = TestBed.inject(EspaceClientService);
+    service.entreprises.set(entreprises);
+    service.entreprise.set(id);
+  }
+
+  it('US-17 : une seule entreprise -> pas de « Données de » sous le titre', async () => {
+    const { page } = await ouvrir([]);
+    expect(page.querySelector('.sous-titre')?.textContent?.trim()).toBe(
+      'Déposez vos factures : votre cabinet les reçoit aussitôt, sans email.',
+    );
+  });
+
+  it('US-17 RG3, CA2 : entreprise choisie dans le menu -> liste, dépôts et suppressions dans celle-ci', async () => {
+    const { fixture, page } = await ouvrir([]);
+    choisir([BOULANGERIE, PATISSERIE], null);
+    await fixture.whenStable();
+    expect(page.querySelector('.sous-titre')?.textContent).toContain('Données de Boulangerie Martin ·');
+
+    choisir([BOULANGERIE, PATISSERIE], 43);
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=43`).flush([TICKET]);
+    await fixture.whenStable();
+    expect(page.querySelector('.sous-titre')?.textContent).toContain('Données de Pâtisserie Martin ·');
+
+    fixture.componentInstance.deposer([fichier('farine.pdf', 'application/pdf')]);
+    const envoi = http.expectOne(`${URL}?sens=ACHAT&entreprise=43`);
+    expect(envoi.request.method).toBe('POST');
+    envoi.flush({ ...TICKET, nomFichier: 'farine.pdf' });
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=43`).flush([TICKET]);
+
+    fixture.componentInstance.confirmerSuppression(TICKET);
+    const suppression = http.expectOne(`${URL}/7?entreprise=43`);
+    expect(suppression.request.method).toBe('DELETE');
+    suppression.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('US-17 : réponse d’une ancienne entreprise ignorée après un changement', async () => {
+    const { fixture, page } = await ouvrir([]);
+    onglets(page)[1].click();
+    await fixture.whenStable();
+    const ancienne = http.expectOne(`${URL}?sens=VENTE`);
+    choisir([BOULANGERIE, PATISSERIE], 43);
+    await fixture.whenStable();
+    ancienne.flush([TICKET]);
+    http.expectOne(`${URL}?sens=VENTE&entreprise=43`).flush([]);
+    await fixture.whenStable();
+    expect(lignes(page)).toEqual([]);
+  });
+
+  it('US-17 RG4 : entreprise choisie gardée d’un écran à l’autre', async () => {
+    choisir([BOULANGERIE, PATISSERIE], 43);
+    const fixture = TestBed.createComponent(EspaceClient);
+    await fixture.whenStable();
+    http.expectOne(`${URL}?sens=ACHAT&entreprise=43`).flush([LOYER]);
+    await fixture.whenStable();
+    expect(lignes(fixture.nativeElement as HTMLElement).map((l) => l[0])).toEqual(['loyer.pdf']);
   });
 });

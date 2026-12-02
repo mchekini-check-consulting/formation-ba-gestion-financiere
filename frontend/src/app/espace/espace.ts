@@ -1,13 +1,16 @@
-import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../connexion/auth.service';
 import { InactiviteService } from '../session/inactivite.service';
 import { SessionService } from '../session/session.service';
 import { ModulesMenu } from '../modules/modules-menu';
+import { Entreprise, EspaceClientService, initiales, sirenLisible } from './espace-client.service';
 
 /**
  * Cadre des pages connectées (maquette « Liste des dossiers ») : menu, « Se déconnecter »
  * (US-07 RG1) et avertissement 2 minutes avant l'expiration (US-07 RG2, maquette « Session expirée »).
+ * US-17 RG2 : pour un dirigeant d'au moins 2 entreprises, sélecteur d'entreprise sous le logo
+ * (maquette « Espace client »).
  */
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ModulesMenu],
@@ -20,10 +23,14 @@ export class Espace implements OnInit, OnDestroy {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   protected readonly inactivite = inject(InactiviteService);
+  protected readonly espaceClient = inject(EspaceClientService);
+  protected readonly initiales = initiales;
+  protected readonly sirenLisible = sirenLisible;
+  protected readonly listeOuverte = signal(false);
 
   protected readonly utilisateur = this.session.utilisateur;
   protected readonly collaborateur = computed(() => this.utilisateur()?.role === 'COLLABORATEUR');
-  protected readonly initiales = computed(() =>
+  protected readonly initialesUtilisateur = computed(() =>
     (this.utilisateur()?.nomAffiche ?? '')
       .split(/\s+/)
       .filter(Boolean)
@@ -38,6 +45,20 @@ export class Espace implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.inactivite.demarrer();
+    if (this.utilisateur()?.role === 'DIRIGEANT') {
+      this.espaceClient.chargerEntreprises();
+    }
+  }
+
+  /** US-17 RG3 : l'entreprise choisie devient celle de tous les écrans de l'espace client. */
+  protected choisirEntreprise(entreprise: Entreprise): void {
+    this.espaceClient.entreprise.set(entreprise.id);
+    this.listeOuverte.set(false);
+  }
+
+  /** Pastilles de la maquette : orangée pour la première entreprise, bleu-gris pour les suivantes. */
+  protected teinte(index: number): string {
+    return index % 2 === 0 ? 'pastille--orange' : 'pastille--bleue';
   }
 
   ngOnDestroy(): void {

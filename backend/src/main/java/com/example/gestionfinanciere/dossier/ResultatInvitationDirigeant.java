@@ -7,6 +7,8 @@ public record ResultatInvitationDirigeant(Statut statut, Map<String, String> err
 
 	public enum Statut {
 		ENVOYEE,
+		// US-17 RG1 : entreprise ajoutée au compte d'un dirigeant déjà actif, informé par email.
+		AJOUTEE,
 		INVALIDE,
 		// Dossier inexistant ou d'un autre cabinet (US-11 RG3).
 		INTROUVABLE,
@@ -17,6 +19,10 @@ public record ResultatInvitationDirigeant(Statut statut, Map<String, String> err
 
 	static ResultatInvitationDirigeant envoyee() {
 		return new ResultatInvitationDirigeant(Statut.ENVOYEE, Map.of());
+	}
+
+	static ResultatInvitationDirigeant ajoutee() {
+		return new ResultatInvitationDirigeant(Statut.AJOUTEE, Map.of());
 	}
 
 	static ResultatInvitationDirigeant invalide(Map<String, String> erreurs) {

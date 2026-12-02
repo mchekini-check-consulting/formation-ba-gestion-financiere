@@ -18,7 +18,8 @@ import com.example.gestionfinanciere.logging.Loggable;
 /**
  * Espace client du dirigeant : US-15 déposer des factures fournisseurs, US-38 déposer des
  * factures clients, US-16 suivre et supprimer ses dépôts. L'appelant vérifie avant que la
- * personne connectée est le dirigeant actif d'un dossier. Jamais le nom ni le contenu d'un
+ * personne connectée est le dirigeant actif d'un dossier et que dossierId est l'une de ses
+ * entreprises, celle qu'il a sélectionnée (US-17 RG3, RG4). Jamais le nom ni le contenu d'un
  * fichier dans les logs.
  */
 @Service
@@ -55,13 +56,12 @@ public class DepotFactureService {
 
 	// US-16 RG1 : les dépôts du dirigeant dans un onglet, les plus récents d'abord.
 	@Transactional(readOnly = true)
-	public List<FactureDeposee> lister(Compte dirigeant, Facture.Sens sens) {
+	public List<FactureDeposee> lister(Compte dirigeant, Long dossierId, Facture.Sens sens) {
 		List<FactureDeposee> liste = factures
-				.findByDossierIdAndSensAndDeposeeParIdOrderByDeposeeLeDescIdDesc(dirigeant.getDossierId(), sens,
-						dirigeant.getId())
+				.findByDossierIdAndSensAndDeposeeParIdOrderByDeposeeLeDescIdDesc(dossierId, sens, dirigeant.getId())
 				.stream().map(FactureDeposee::de).toList();
 		EvenementMetier.de("espace_client.factures", "consultees").avec(dirigeant.identifiantsPourLogs())
-				.avec(CHAMP_DOSSIER, dirigeant.getDossierId()).avec("sens", sens).avec("nombre", liste.size()).info();
+				.avec(CHAMP_DOSSIER, dossierId).avec("sens", sens).avec("nombre", liste.size()).info();
 		return liste;
 	}
 
@@ -71,10 +71,11 @@ public class DepotFactureService {
 	 * cabinet (US-15 RG3, US-38 RG3), avec le badge « Nouvelle ».
 	 */
 	@Transactional
-	public ResultatDepot deposer(Compte dirigeant, Facture.Sens sens, String nomFichier, byte[] contenu) {
-		ResultatDepot resultat = deposerSansJournal(dirigeant, sens, nomFichier, contenu);
+	public ResultatDepot deposer(Compte dirigeant, Long dossierId, Facture.Sens sens, String nomFichier,
+			byte[] contenu) {
+		ResultatDepot resultat = deposerSansJournal(dirigeant, dossierId, sens, nomFichier, contenu);
 		EvenementMetier evenement = EvenementMetier.de("espace_client.depot", resultat.statut())
-				.avec(dirigeant.identifiantsPourLogs()).avec(CHAMP_DOSSIER, dirigeant.getDossierId()).avec("sens", sens)
+				.avec(dirigeant.identifiantsPourLogs()).avec(CHAMP_DOSSIER, dossierId).avec("sens", sens)
 				.avec("taille", contenu == null ? 0 : contenu.length);
 		if (resultat.facture() != null) {
 			evenement.avec(CHAMP_FACTURE, resultat.facture().id());
@@ -83,13 +84,13 @@ public class DepotFactureService {
 		return resultat;
 	}
 
-	private ResultatDepot deposerSansJournal(Compte dirigeant, Facture.Sens sens, String nomFichier,
+	private ResultatDepot deposerSansJournal(Compte dirigeant, Long dossierId, Facture.Sens sens, String nomFichier,
 			byte[] contenu) {
 		if (contenu != null && contenu.length > TAILLE_MAX) {
 			return ResultatDepot.refuse(ResultatDepot.Statut.TROP_VOLUMINEUX);
 		}
 		Optional<String> type = TypeFichier.reconnaitre(contenu);
-		Optional<Dossier> dossier = dossiers.findById(dirigeant.getDossierId());
+		Optional<Dossier> dossier = dossiers.findById(dossierId);
 		if (type.isEmpty() || dossier.isEmpty()) {
 			return ResultatDepot.refuse(ResultatDepot.Statut.FORMAT_REFUSE);
 		}
@@ -107,8 +108,8 @@ public class DepotFactureService {
 	// US-16 CA1 : la facture disparaît de l'espace du dirigeant et du dossier ; RG3 : pas si le cabinet l'a
 	// ouverte ; US-51 RG5 : pas si elle est « Traitée ».
 	@Transactional
-	public ResultatSuppression supprimer(Compte dirigeant, Long factureId) {
-		Optional<Facture> facture = factures.findByIdAndDossierIdAndDeposeeParId(factureId, dirigeant.getDossierId(),
+	public ResultatSuppression supprimer(Compte dirigeant, Long dossierId, Long factureId) {
+		Optional<Facture> facture = factures.findByIdAndDossierIdAndDeposeeParId(factureId, dossierId,
 				dirigeant.getId());
 		ResultatSuppression resultat;
 		if (facture.isEmpty()) {
@@ -122,7 +123,7 @@ public class DepotFactureService {
 			resultat = ResultatSuppression.SUPPRIMEE;
 		}
 		EvenementMetier.de("espace_client.suppression", resultat).avec(dirigeant.identifiantsPourLogs())
-				.avec(CHAMP_DOSSIER, dirigeant.getDossierId()).avec(CHAMP_FACTURE, factureId)
+				.avec(CHAMP_DOSSIER, dossierId).avec(CHAMP_FACTURE, factureId)
 				.journaliser(resultat == ResultatSuppression.SUPPRIMEE);
 		return resultat;
 	}

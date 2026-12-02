@@ -110,6 +110,115 @@ $or: #1d4ed8;
   }
 }
 
+// US-17 RG2 : sélecteur d'entreprise du menu (maquette « Espace client »).
+.entreprises {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__titre {
+    padding: 0 4px;
+    color: #8fa0ba;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__choisie {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #93c5fd;
+    border-radius: 10px;
+    background: #11244a;
+    color: $creme;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__nom {
+    flex: 1 1 auto;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  &__liste {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 6px 0 0;
+    padding: 6px;
+    border-radius: 12px;
+    background: $creme;
+    box-shadow: 0 16px 40px rgba(11, 27, 58, 0.35);
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+
+      &.choisie,
+      &:hover,
+      &:focus-visible {
+        background: #ebf1f9;
+      }
+    }
+  }
+
+  &__detail {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  &__option {
+    color: $encre;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__siren {
+    color: #42526b;
+    font-size: 12px;
+  }
+
+  &__coche {
+    color: $or;
+    font-weight: 700;
+  }
+}
+
+.pastille {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+
+  &--orange {
+    background: #fdead7;
+    color: #9a3412;
+  }
+
+  &--bleue {
+    background: #e7ecf5;
+    color: #2b4c7e;
+  }
+}
+
 .avatar {
   display: flex;
   align-items: center;

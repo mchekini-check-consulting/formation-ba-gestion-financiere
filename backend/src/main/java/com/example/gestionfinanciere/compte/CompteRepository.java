@@ -13,9 +13,6 @@ public interface CompteRepository extends JpaRepository<Compte, Long> {
 	// US-19 : équipe d'un cabinet, par ordre alphabétique.
 	List<Compte> findByCabinetIdOrderByNomAfficheAsc(Long cabinetId);
 
-	// US-14 : compte du dirigeant d'un dossier (créé à l'invitation).
-	boolean existsByDossierId(Long dossierId);
-
-	Optional<Compte> findFirstByDossierIdOrderByIdDesc(Long dossierId);
+	// US-14, US-17 : le dirigeant d'un dossier se cherche dans AccesEspaceClientRepository.
 
 }

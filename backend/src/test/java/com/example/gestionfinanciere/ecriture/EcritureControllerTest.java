@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,8 +30,9 @@ class EcritureControllerTest {
 	private static final String AUTORISATION = "Bearer jeton";
 
 	private final JournalEcrituresService journal = mock(JournalEcrituresService.class);
+	private final ExportFecService exports = mock(ExportFecService.class);
 	private final SessionService sessions = mock(SessionService.class);
-	private final EcritureController controller = new EcritureController(journal, sessions);
+	private final EcritureController controller = new EcritureController(journal, exports, sessions);
 
 	private final Cabinet cabinet = new Cabinet("Cabinet Test", "123456789", 120, null, Instant.EPOCH, Instant.EPOCH);
 	private final Compte lucie = Compte.administrateurDe(cabinet, "lucie@test.fr", "x", "Lucie Moreau");
@@ -89,6 +91,29 @@ class EcritureControllerTest {
 
 		when(journal.modifier(lucie, 42L, 7L, correction)).thenReturn(ResultatEcriture.de(Statut.DOSSIER_INTROUVABLE));
 		assertEquals(HttpStatus.NOT_FOUND, controller.modifier(AUTORISATION, "42", "7", correction).getStatusCode());
+	}
+
+	// US-40 : fichier FEC (200), période invalide (400), dossier introuvable (404), non connecté (401).
+	@Test
+	void exporterFec() {
+		DemandeExportFec juin = new DemandeExportFec("2026-06-01", "2026-06-30");
+		ExportFec export = new ExportFec(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30), "812345679FEC20260630.txt",
+				"JournalCode", 42, 0, 3);
+		when(exports.exporter(lucie, 42L, juin)).thenReturn(ResultatExportFec.exporte(export));
+		ResponseEntity<Object> reponse = controller.exporterFec(AUTORISATION, "42", juin);
+		assertEquals(HttpStatus.OK, reponse.getStatusCode());
+		assertEquals(export, reponse.getBody());
+
+		when(exports.exporter(lucie, 42L, null)).thenReturn(
+				ResultatExportFec.refus(ResultatExportFec.Statut.INVALIDE, ExportFecService.MESSAGE_PERIODE));
+		ResponseEntity<Object> invalide = controller.exporterFec(AUTORISATION, "42", null);
+		assertEquals(HttpStatus.BAD_REQUEST, invalide.getStatusCode());
+		assertEquals(new ErreurResponse(ExportFecService.MESSAGE_PERIODE), invalide.getBody());
+
+		when(exports.exporter(lucie, 99L, juin)).thenReturn(
+				ResultatExportFec.refus(ResultatExportFec.Statut.DOSSIER_INTROUVABLE, null));
+		assertEquals(HttpStatus.NOT_FOUND, controller.exporterFec(AUTORISATION, "99", juin).getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, controller.exporterFec(null, "42", juin).getStatusCode());
 	}
 
 }

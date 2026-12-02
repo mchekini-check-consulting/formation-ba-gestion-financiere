@@ -49,6 +49,16 @@ class InvitationDirigeantControllerTest {
 		assertEquals(new InvitationEnvoyee(EtatEspaceClient.INVITE), reponse.getBody());
 	}
 
+	// US-17 RG1 : dirigeant déjà actif -> l'entreprise est tout de suite active dans son espace.
+	@Test
+	void us17EntrepriseAjoutee() {
+		connecte(jean);
+		when(invitations.inviter(jean, 42L, demande)).thenReturn(ResultatInvitationDirigeant.ajoutee());
+		ResponseEntity<Object> reponse = controller.inviter(AUTORISATION, "42", demande);
+		assertEquals(HttpStatus.CREATED, reponse.getStatusCode());
+		assertEquals(new InvitationEnvoyee(EtatEspaceClient.ACTIF), reponse.getBody());
+	}
+
 	@Test
 	void caErreurEtRefus() {
 		connecte(jean);

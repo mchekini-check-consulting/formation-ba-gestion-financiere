@@ -146,4 +146,47 @@ class TransactionIT {
 				where c.id is null""")).isEmpty();
 	}
 
+	private HttpResponse<String> exporterFec(String dossier, String jeton) throws IOException, InterruptedException {
+		return http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + dossier + "/ecritures/export-fec"))
+				.header("Authorization", "Bearer " + jeton).header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString("""
+						{"du":"2000-01-01","au":"2099-12-31"}""")).build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	// US-40 CA1, CA2, RG2, RG3 : l'écriture de l'opération validée part dans le FEC, une seule fois, puis ne
+	// se modifie plus ; les autres opérations du bouchon, non validées, sont comptées.
+	@Test
+	void us40ExportFec() throws Exception {
+		String[] jeanEtDossier = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		String dossier = jeanEtDossier[1];
+		String jeton = jeanEtDossier[0];
+		jdbc.update("""
+				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
+				select ?, numero, libelle, false, true, now() from plan_comptable_general""", Long.valueOf(dossier));
+		assertThat(valider(dossier, "bouchon-22", """
+				{"categorie":"ACHAT","tauxTva":20}""", jeton).statusCode()).isEqualTo(200);
+
+		HttpResponse<String> premier = exporterFec(dossier, jeton);
+		assertThat(premier.statusCode()).isEqualTo(200);
+		assertThat(premier.body()).contains("\"ecritures\":1", "\"ecrituresDesequilibrees\":0",
+				"FEC20991231.txt", "JournalCode\\tJournalLib", "BQ\\tBanque", "\\t607\\tAchats de marchandises\\t")
+				.doesNotContain("\"operationsNonValidees\":0");
+		assertThat(jdbc.queryForObject("select count(*) from ecriture where dossier_id = ? and exportee_le is not null",
+				Integer.class, Long.valueOf(dossier))).isEqualTo(1);
+
+		HttpResponse<String> second = exporterFec(dossier, jeton);
+		assertThat(second.statusCode()).isEqualTo(200);
+		assertThat(second.body()).contains("\"ecritures\":0", "\"nomFichier\":null");
+
+		Long ecriture = jdbc.queryForObject("select id from ecriture where dossier_id = ?", Long.class,
+				Long.valueOf(dossier));
+		HttpResponse<String> correction = http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + dossier + "/ecritures/" + ecriture))
+				.header("Authorization", "Bearer " + jeton).header("Content-Type", "application/json")
+				.PUT(HttpRequest.BodyPublishers.ofString("""
+						{"libelle":"EDF","lignes":[]}""")).build(), HttpResponse.BodyHandlers.ofString());
+		assertThat(correction.statusCode()).isEqualTo(409);
+	}
+
 }

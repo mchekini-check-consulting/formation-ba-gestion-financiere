@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import {
@@ -31,6 +32,7 @@ interface LigneSaisie {
  */
 @Component({
   selector: 'app-journal-ecritures',
+  imports: [NgTemplateOutlet],
   templateUrl: './journal-ecritures.html',
   styleUrl: './journal-ecritures.scss',
 })

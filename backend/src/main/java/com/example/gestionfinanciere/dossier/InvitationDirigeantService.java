@@ -12,9 +12,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.gestionfinanciere.cabinet.ValidationInscription;
+import com.example.gestionfinanciere.compte.AccesEspaceClient;
+import com.example.gestionfinanciere.compte.AccesEspaceClientRepository;
 import com.example.gestionfinanciere.compte.Compte;
 import com.example.gestionfinanciere.compte.CompteRepository;
 import com.example.gestionfinanciere.compte.Jetons;
+import com.example.gestionfinanciere.compte.Role;
 import com.example.gestionfinanciere.equipe.Invitation;
 import com.example.gestionfinanciere.equipe.InvitationRepository;
 import com.example.gestionfinanciere.logging.EvenementMetier;
@@ -28,6 +31,8 @@ import com.example.gestionfinanciere.notification.EnvoiImpossibleException;
  * RG2 : lien valable 7 jours ; « Renvoyer l'invitation » annule l'ancien lien. RG3 : l'espace
  * client passe de Non invité à Invité (compte du dirigeant créé inactif), puis Actif (US-08).
  * Seule l'empreinte du jeton est stockée ; ni jeton ni email dans les logs.
+ * US-17 RG1 : un email qui a déjà un compte dirigeant reçoit l'entreprise sur ce compte (pas de
+ * nouveau compte) ; actif, il en est informé par email ; encore invité, il reçoit un nouveau lien.
  */
 @Service
 @Loggable
@@ -40,6 +45,7 @@ public class InvitationDirigeantService {
 
 	private final DossierRepository dossiers;
 	private final CompteRepository comptes;
+	private final AccesEspaceClientRepository acces;
 	private final InvitationRepository invitations;
 	private final PasswordEncoder encodeur;
 	private final Clock horloge;
@@ -47,10 +53,11 @@ public class InvitationDirigeantService {
 	private final String frontendUrl;
 
 	public InvitationDirigeantService(DossierRepository dossiers, CompteRepository comptes,
-			InvitationRepository invitations, PasswordEncoder encodeur, Clock horloge, EnvoiEmail emails,
-			@Value("${pointeo.frontend-url}") String frontendUrl) {
+			AccesEspaceClientRepository acces, InvitationRepository invitations, PasswordEncoder encodeur, Clock horloge,
+			EnvoiEmail emails, @Value("${pointeo.frontend-url}") String frontendUrl) {
 		this.dossiers = dossiers;
 		this.comptes = comptes;
+		this.acces = acces;
 		this.invitations = invitations;
 		this.encodeur = encodeur;
 		this.horloge = horloge;
@@ -71,18 +78,49 @@ public class InvitationDirigeantService {
 			if (!erreurs.isEmpty()) {
 				return ResultatInvitationDirigeant.invalide(erreurs);
 			}
-			if (comptes.existsByDossierId(dossierId)) {
+			if (acces.existsByDossierId(dossierId)) {
 				return ResultatInvitationDirigeant.refus(ResultatInvitationDirigeant.Statut.ETAT_INCOMPATIBLE);
 			}
 			String email = ValidationInscription.email(demande.email());
-			if (comptes.findByEmail(email).isPresent()) {
-				return ResultatInvitationDirigeant.refus(ResultatInvitationDirigeant.Statut.EMAIL_DEJA_UTILISE);
+			Optional<Compte> existant = comptes.findByEmail(email);
+			if (existant.isPresent()) {
+				return ajouter(collaborateur, dossier.get(), existant.get());
 			}
 			String nomAffiche = demande.prenom().trim() + " " + demande.nom().trim();
 			Compte dirigeant = comptes.save(Compte.dirigeantInvite(dossierId, email, encodeur.encode(Jetons.nouveau()),
 					nomAffiche));
+			acces.save(new AccesEspaceClient(dirigeant, dossierId, horloge.instant()));
 			return envoyer(collaborateur, dossier.get(), dirigeant);
 		});
+	}
+
+	// US-17 RG1, CA1 : l'entreprise rejoint le compte dirigeant existant ; un collaborateur de cabinet reste refusé.
+	private ResultatInvitationDirigeant ajouter(Compte collaborateur, Dossier dossier, Compte dirigeant) {
+		if (dirigeant.getRole() != Role.DIRIGEANT) {
+			return ResultatInvitationDirigeant.refus(ResultatInvitationDirigeant.Statut.EMAIL_DEJA_UTILISE);
+		}
+		Instant maintenant = horloge.instant();
+		acces.save(new AccesEspaceClient(dirigeant, dossier.getId(), maintenant));
+		if (!dirigeant.isActif()) {
+			// Pas encore activé : un seul lien valable (RG2), qui ouvre toutes ses entreprises.
+			annulerInvitations(dirigeant, maintenant);
+			return envoyer(collaborateur, dossier, dirigeant);
+		}
+		String cabinet = dossier.getCabinet().getNom();
+		emails.envoyer(dirigeant.getEmail(), cabinet + " a ajouté " + dossier.getRaisonSociale()
+				+ " à votre espace client Pointéo",
+				"Bonjour " + dirigeant.getNomAffiche() + ",\n\n"
+						+ "Le cabinet " + cabinet + " a ajouté l'entreprise " + dossier.getRaisonSociale()
+						+ " à votre espace client Pointéo. Vous la retrouvez dans le sélecteur d'entreprise, "
+						+ "avec votre mot de passe habituel :\n"
+						+ frontendUrl + "/connexion\n\n"
+						+ cabinet + "\n");
+		return ResultatInvitationDirigeant.ajoutee();
+	}
+
+	private void annulerInvitations(Compte dirigeant, Instant maintenant) {
+		invitations.findByCompteIdAndUtiliseeLeIsNullAndAnnuleeLeIsNull(dirigeant.getId())
+				.forEach(ancienne -> ancienne.annuler(maintenant));
 	}
 
 	// RG2 : nouveau lien, l'ancien est annulé ; seulement si le dirigeant est invité (pas encore actif).
@@ -93,14 +131,12 @@ public class InvitationDirigeantService {
 			if (dossier.isEmpty()) {
 				return ResultatInvitationDirigeant.refus(ResultatInvitationDirigeant.Statut.INTROUVABLE);
 			}
-			Optional<Compte> dirigeant = comptes.findFirstByDossierIdOrderByIdDesc(dossierId)
-					.filter(compte -> !compte.isActif());
+			Optional<Compte> dirigeant = acces.findFirstByDossierIdOrderByIdDesc(dossierId)
+					.map(AccesEspaceClient::getCompte).filter(compte -> !compte.isActif());
 			if (dirigeant.isEmpty()) {
 				return ResultatInvitationDirigeant.refus(ResultatInvitationDirigeant.Statut.ETAT_INCOMPATIBLE);
 			}
-			Instant maintenant = horloge.instant();
-			invitations.findByCompteIdAndUtiliseeLeIsNullAndAnnuleeLeIsNull(dirigeant.get().getId())
-					.forEach(ancienne -> ancienne.annuler(maintenant));
+			annulerInvitations(dirigeant.get(), horloge.instant());
 			return envoyer(collaborateur, dossier.get(), dirigeant.get());
 		});
 	}
@@ -133,7 +169,8 @@ public class InvitationDirigeantService {
 			ResultatInvitationDirigeant resultat = action.executer();
 			EvenementMetier.de(event, resultat.statut()).avec(collaborateur.identifiantsPourLogs())
 					.avec(CHAMP_DOSSIER, dossierId).avecChampsInvalides(resultat.erreurs())
-					.journaliser(resultat.statut() == ResultatInvitationDirigeant.Statut.ENVOYEE);
+					.journaliser(resultat.statut() == ResultatInvitationDirigeant.Statut.ENVOYEE
+							|| resultat.statut() == ResultatInvitationDirigeant.Statut.AJOUTEE);
 			return resultat;
 		} catch (EnvoiImpossibleException e) {
 			EvenementMetier.de(event, "email_impossible").avec(collaborateur.identifiantsPourLogs())

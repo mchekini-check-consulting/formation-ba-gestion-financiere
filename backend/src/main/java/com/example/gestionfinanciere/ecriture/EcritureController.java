@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -26,6 +27,8 @@ import com.example.gestionfinanciere.dossier.DossierController;
 // lu par l'onglet « Écritures ». Mêmes droits que le dossier (US-11 RG3, US-20), session obligatoire (US-07) :
 //   GET /dossiers/{id}/ecritures?periode=2026-06   écritures de la période (RG1), le dernier mois par défaut
 //   PUT /dossiers/{id}/ecritures/{ecritureId}      correction {libelle, lignes[{numeroCompte, debit, credit}]}
+// US-40 Onglet « Export FEC » :
+//   POST /dossiers/{id}/ecritures/export-fec       {du, au} -> fichier FEC des écritures jamais exportées de la période
 @RestController
 @RequestMapping("/dossiers/{dossierId}/ecritures")
 public class EcritureController {
@@ -33,10 +36,12 @@ public class EcritureController {
 	static final String MESSAGE_ECRITURE_INTROUVABLE = "Écriture introuvable dans ce dossier";
 
 	private final JournalEcrituresService journal;
+	private final ExportFecService exports;
 	private final SessionService sessions;
 
-	public EcritureController(JournalEcrituresService journal, SessionService sessions) {
+	public EcritureController(JournalEcrituresService journal, ExportFecService exports, SessionService sessions) {
 		this.journal = journal;
+		this.exports = exports;
 		this.sessions = sessions;
 	}
 
@@ -62,6 +67,13 @@ public class EcritureController {
 		});
 	}
 
+	@PostMapping("/export-fec")
+	public ResponseEntity<Object> exporterFec(
+			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
+			@PathVariable String dossierId, @RequestBody(required = false) DemandeExportFec demande) {
+		return avecDossier(autorisation, dossierId, (compte, numero) -> reponse(exports.exporter(compte, numero, demande)));
+	}
+
 	// US-07 : session ; US-11 RG3 : numéro de dossier lu dans l'adresse.
 	private ResponseEntity<Object> avecDossier(String autorisation, String dossierId,
 			BiFunction<Compte, Long, ResponseEntity<Object>> action) {
@@ -83,6 +95,14 @@ public class EcritureController {
 			case INVALIDE -> ResponseEntity.badRequest().body(new ErreurResponse(resultat.message()));
 			case EXPORTEE -> ResponseEntity.status(HttpStatus.CONFLICT).body(new ErreurResponse(resultat.message()));
 			case ECRITURE_INTROUVABLE -> introuvable();
+			case DOSSIER_INTROUVABLE -> DossierController.introuvable();
+		};
+	}
+
+	static ResponseEntity<Object> reponse(ResultatExportFec resultat) {
+		return switch (resultat.statut()) {
+			case EXPORTE -> ResponseEntity.ok(resultat.export());
+			case INVALIDE -> ResponseEntity.badRequest().body(new ErreurResponse(resultat.message()));
 			case DOSSIER_INTROUVABLE -> DossierController.introuvable();
 		};
 	}

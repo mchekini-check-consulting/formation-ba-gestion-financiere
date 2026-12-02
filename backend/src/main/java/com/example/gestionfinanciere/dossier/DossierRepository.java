@@ -16,11 +16,20 @@ public interface DossierRepository extends JpaRepository<Dossier, Long> {
 	Optional<Dossier> findByIdAndCabinetId(Long id, Long cabinetId);
 
 	// US-11 RG1 : comptes du dirigeant du dossier (tous, puis activés) -> état de l'espace client.
-	@Query("select count(c) from Compte c where c.dossierId = :dossierId")
+	// US-17 : un dirigeant a accès à une ou plusieurs entreprises (acces_espace_client).
+	@Query("select count(a) from AccesEspaceClient a where a.dossierId = :dossierId")
 	long compterComptesDirigeant(@Param("dossierId") Long dossierId);
 
-	@Query("select count(c) from Compte c where c.dossierId = :dossierId and c.actif = true")
+	@Query("select count(a) from AccesEspaceClient a where a.dossierId = :dossierId and a.compte.actif = true")
 	long compterComptesDirigeantActifs(@Param("dossierId") Long dossierId);
+
+	// US-17 RG2 : entreprises auxquelles le dirigeant a accès, dans l'ordre où elles lui ont été ajoutées.
+	@Query("""
+			select d from Dossier d, AccesEspaceClient a
+			where a.dossierId = d.id and a.compte.id = :compteId
+			order by a.ajouteLe, a.id
+			""")
+	List<Dossier> entreprisesDuDirigeant(@Param("compteId") Long compteId);
 
 	// US-20 RG2 : dossier attribué à ce comptable ?
 	@Query("""
@@ -39,8 +48,8 @@ public interface DossierRepository extends JpaRepository<Dossier, Long> {
 	@Query("""
 			select new com.example.gestionfinanciere.dossier.LigneDossier(d.id, d.raisonSociale, d.siren,
 			    (select count(f) from Facture f where f.dossier = d),
-			    (select count(c) from Compte c where c.dossierId = d.id),
-			    (select count(c) from Compte c where c.dossierId = d.id and c.actif = true))
+			    (select count(a) from AccesEspaceClient a where a.dossierId = d.id),
+			    (select count(a) from AccesEspaceClient a where a.dossierId = d.id and a.compte.actif = true))
 			from Dossier d
 			where d.cabinet.id = :cabinetId
 			  and (lower(d.raisonSociale) like :motif or d.siren like :motifSiren)
