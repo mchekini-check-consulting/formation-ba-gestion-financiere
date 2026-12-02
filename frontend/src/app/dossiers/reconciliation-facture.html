@@ -1,0 +1,28 @@
+<section class="reconciliation" aria-labelledby="titre-reconciliation">
+  <h2 id="titre-reconciliation">Réconciliation</h2>
+  @if (erreur(); as e) {
+    <p class="muted" role="status">{{ e }}</p>
+  } @else if (reconciliation(); as r) {
+    @if (r.operation; as o) {
+      <div class="ligne">
+        @if (r.statut; as s) {
+          <span class="pastille" [attr.data-statut]="s">{{ libellesStatut[s] }}</span>
+        }
+        <span class="operation">{{ date(o.date) }} · {{ o.libelle }}</span>
+        <span class="montant">{{ montant(o.montant) }}</span>
+      </div>
+      @if (motif(r); as m) {
+        <p class="motif">{{ m }}</p>
+      }
+      @if (r.validation; as v) {
+        <p class="muted">Rapprochement validé par {{ v.validePar }} le {{ jour(v.valideLe) }}</p>
+      } @else {
+        <p class="muted">Proposé par Pointéo : à valider dans l'onglet Banque du dossier.</p>
+      }
+    } @else {
+      <p class="muted">{{ aucune }}</p>
+    }
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</section>

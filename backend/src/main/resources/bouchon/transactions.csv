@@ -53,3 +53,5 @@ il_y_a_jours;libelle;tiers;montant;sens
 77;VIR Loyer local commercial;SCI Les Halles;1450.00;SORTIE
 80;VIR Hotel du Parc - Facture 0028;Hotel du Parc;488.00;ENTREE
 85;CB Encaissements caisse;Encaissements carte bancaire;1065.30;ENTREE
+# US-25 CA2 : virement de 1 480 € pour la facture F-107 de 1 500 € (« À vérifier », écart de 20 €).
+4;VIR Traiteur Rousseau - Facture F-107;Traiteur Rousseau;1480.00;ENTREE

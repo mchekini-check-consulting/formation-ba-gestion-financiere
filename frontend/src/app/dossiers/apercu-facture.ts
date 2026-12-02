@@ -6,6 +6,7 @@ import { switchMap } from 'rxjs';
 import { FactureService, VueFacture } from './facture.service';
 import { EcrituresFacture } from './ecritures-facture';
 import { FicheInformations } from './fiche-informations';
+import { BlocReconciliation } from './reconciliation-facture';
 
 /** US-55 RG6 : « Valider et passer à la suivante » quand il n'en reste plus. */
 export const MESSAGE_PLUS_DE_SUIVANTE = 'Plus aucune facture à traiter dans cet onglet.';
@@ -33,9 +34,10 @@ export function affichage(typeFichier: string): Affichage {
  * US-55 : vérification, correction et validation (FicheInformations) ; « Valider et passer à la
  * suivante » ouvre la facture suivante de l'onglet qui n'est pas encore « Traitée » (RG6).
  * US-56 : écritures générées à la validation d'une facture fournisseur (EcrituresFacture).
+ * US-25 : opération bancaire rapprochée de la facture (BlocReconciliation).
  */
 @Component({
-  imports: [RouterLink, FicheInformations, EcrituresFacture],
+  imports: [RouterLink, FicheInformations, EcrituresFacture, BlocReconciliation],
   selector: 'app-apercu-facture',
   templateUrl: './apercu-facture.html',
   styleUrl: './apercu-facture.scss',

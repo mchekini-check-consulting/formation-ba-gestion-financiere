@@ -1,0 +1,81 @@
+// US-25 Bloc « Réconciliation » de la fiche facture : mêmes couleurs que l'onglet Banque.
+$encre: #0b1b3a;
+$bord: #dbe4f0;
+$gris: #42526b;
+$vert: #1e5b2c;
+$vert-fond: #e8f3ea;
+$orange: #8a4b00;
+$orange-fond: #fff3e0;
+$rouge: #8c1d18;
+$rouge-fond: #fdecea;
+
+.reconciliation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid $bord;
+  border-radius: 12px;
+  background: #fff;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    color: $encre;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.operation {
+  color: $encre;
+  font-weight: 600;
+}
+
+.montant {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.motif {
+  color: $orange;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.muted {
+  color: $gris;
+  font-size: 13px;
+}
+
+.pastille {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+
+  &[data-statut='RAPPROCHEE'] {
+    background: $vert-fond;
+    color: $vert;
+  }
+
+  &[data-statut='A_VERIFIER'] {
+    background: $orange-fond;
+    color: $orange;
+  }
+
+  &[data-statut='JUSTIFICATIF_MANQUANT'] {
+    background: $rouge-fond;
+    color: $rouge;
+  }
+}

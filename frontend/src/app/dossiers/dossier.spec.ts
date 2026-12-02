@@ -129,6 +129,7 @@ describe('US-11 Ouvrir un dossier', () => {
     onglets(page)[2].click();
     await fixture.whenStable();
     http.expectOne('/api/dossiers/2/transactions').flush([]);
+    http.expectOne('/api/dossiers/2/rapprochements').flush([]);
     await fixture.whenStable();
     expect(onglets(page)[2].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucune transaction sur cette période');
