@@ -26,6 +26,8 @@
     <!-- US-56, US-57 : écritures d'une facture fournisseur ou client validée -->
     <app-ecritures-facture [dossierId]="dossierId()" [facture]="f" (modifiee)="facture.set($event)" />
   }
+  <!-- US-25 : opération bancaire rapprochée de la facture -->
+  <app-reconciliation-facture [dossierId]="dossierId()" [factureId]="f.id" />
 
   <!-- RG1 : aperçu du PDF ou de l'image -->
   <section class="apercu">
