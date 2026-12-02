@@ -189,4 +189,16 @@ class CalculRapprochementTest {
 				operation("r", "PRLV SEPA", null, "1", Transaction.Sens.SORTIE), "Orange"));
 	}
 
+	// RG1 : noms comparés sans majuscules, accents (y compris signes combinés ou encadrants) ni ponctuation.
+	@Test
+	void normaliserRetireAccentsMajusculesEtPonctuation() {
+		assertEquals("", CalculRapprochement.normaliser(null));
+		assertEquals("", CalculRapprochement.normaliser(" -- . "));
+		assertEquals("societe generale s a", CalculRapprochement.normaliser("  Société Générale, S.A. "));
+		assertEquals("edf 2026", CalculRapprochement.normaliser("EDF/2026"));
+		assertEquals("ab", CalculRapprochement.normaliser("aःb"));
+		assertEquals("ab", CalculRapprochement.normaliser("a⃝b"));
+		assertEquals("i", CalculRapprochement.normaliser("İ"));
+	}
+
 }

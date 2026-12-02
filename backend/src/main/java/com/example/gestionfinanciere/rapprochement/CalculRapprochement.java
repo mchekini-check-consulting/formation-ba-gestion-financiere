@@ -169,8 +169,32 @@ public final class CalculRapprochement {
 		if (texte == null) {
 			return "";
 		}
-		return Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
-				.replaceAll("[^a-z0-9]+", " ").strip();
+		// Sans expression régulière (contrôle SonarQube) : accents retirés, minuscules, puis lettres et
+		// chiffres gardés, chaque suite d'autres caractères remplacée par un seul espace.
+		StringBuilder sansAccents = new StringBuilder();
+		Normalizer.normalize(texte, Normalizer.Form.NFD).codePoints().filter(c -> !estAccent(c))
+				.forEach(sansAccents::appendCodePoint);
+		StringBuilder resultat = new StringBuilder();
+		boolean separateur = false;
+		for (char c : sansAccents.toString().toLowerCase(Locale.ROOT).toCharArray()) {
+			if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+				if (separateur && !resultat.isEmpty()) {
+					resultat.append(' ');
+				}
+				resultat.append(c);
+				separateur = false;
+			} else {
+				separateur = true;
+			}
+		}
+		return resultat.toString();
+	}
+
+	// Accent ou autre signe diacritique séparé de sa lettre par la décomposition NFD.
+	private static boolean estAccent(int codePoint) {
+		int type = Character.getType(codePoint);
+		return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+				|| type == Character.ENCLOSING_MARK;
 	}
 
 	private static boolean contientMots(String texte, String mots) {

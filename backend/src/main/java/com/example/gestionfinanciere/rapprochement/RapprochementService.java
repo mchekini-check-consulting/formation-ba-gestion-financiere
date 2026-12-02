@@ -38,6 +38,10 @@ public class RapprochementService {
 	static final String MESSAGE_SANS_FACTURE = "Aucune facture proposée pour cette opération";
 	static final String MESSAGE_DEJA_VALIDE = "Rapprochement déjà validé";
 
+	// Champs des logs métier.
+	private static final String LOG_DOSSIER = "dossierId";
+	private static final String LOG_ISSUE = "issue";
+
 	private final DossierRepository dossiers;
 	private final TransactionService transactions;
 	private final FactureRepository factures;
@@ -88,7 +92,7 @@ public class RapprochementService {
 		Map<CalculRapprochement.Statut, Long> parStatut = etat.propositions().stream()
 				.collect(Collectors.groupingBy(Proposition::statut, Collectors.counting()));
 		EvenementMetier.de("rapprochement.liste", "consulte").avec(collaborateur.identifiantsPourLogs())
-				.avec("dossierId", dossierId)
+				.avec(LOG_DOSSIER, dossierId)
 				.avec("rapprochees", parStatut.getOrDefault(CalculRapprochement.Statut.RAPPROCHEE, 0L))
 				.avec("aVerifier", parStatut.getOrDefault(CalculRapprochement.Statut.A_VERIFIER, 0L))
 				.avec("justificatifManquant",
@@ -101,7 +105,7 @@ public class RapprochementService {
 	@Transactional
 	public ResultatRapprochement valider(Compte collaborateur, Long dossierId, String reference) {
 		EvenementMetier evenement = EvenementMetier.de("rapprochement.validation", "valide")
-				.avec(collaborateur.identifiantsPourLogs()).avec("dossierId", dossierId);
+				.avec(collaborateur.identifiantsPourLogs()).avec(LOG_DOSSIER, dossierId);
 		Optional<Dossier> dossier = AccesDossier.dossierAccessible(dossiers, collaborateur, dossierId);
 		if (dossier.isEmpty()) {
 			return refus(evenement, ResultatRapprochement.Issue.INTROUVABLE, MESSAGE_INTROUVABLE);
@@ -119,7 +123,7 @@ public class RapprochementService {
 			return refus(evenement, ResultatRapprochement.Issue.SANS_FACTURE, MESSAGE_SANS_FACTURE);
 		}
 		Rapprochement rapprochement = enregistrer(dossierId, p, collaborateur, horloge.instant());
-		evenement.avec("issue", ResultatRapprochement.Issue.VALIDE).avec("statutPropose", p.statut()).info();
+		evenement.avec(LOG_ISSUE, ResultatRapprochement.Issue.VALIDE).avec("statutPropose", p.statut()).info();
 		return new ResultatRapprochement(ResultatRapprochement.Issue.VALIDE, null,
 				VueRapprochement.de(validee(p), rapprochement));
 	}
@@ -146,7 +150,7 @@ public class RapprochementService {
 			}
 		}
 		EvenementMetier.de("rapprochement.validation-groupee", "valide").avec(collaborateur.identifiantsPourLogs())
-				.avec("dossierId", dossierId).avec("nombre", nombre).info();
+				.avec(LOG_DOSSIER, dossierId).avec("nombre", nombre).info();
 		return Optional.of(new ValidationGroupee(nombre, new Etat(propositions, valides).vues()));
 	}
 
@@ -184,7 +188,7 @@ public class RapprochementService {
 		Optional<Dossier> dossier = AccesDossier.dossierAccessible(dossiers, collaborateur, dossierId);
 		if (dossier.isEmpty()) {
 			EvenementMetier.de(evenement, "introuvable").avec(collaborateur.identifiantsPourLogs())
-					.avec("dossierId", dossierId).warn();
+					.avec(LOG_DOSSIER, dossierId).warn();
 		}
 		return dossier;
 	}
@@ -202,7 +206,7 @@ public class RapprochementService {
 
 	private static ResultatRapprochement refus(EvenementMetier evenement, ResultatRapprochement.Issue issue,
 			String message) {
-		evenement.avec("issue", issue).warn();
+		evenement.avec(LOG_ISSUE, issue).warn();
 		return ResultatRapprochement.refuse(issue, message);
 	}
 
