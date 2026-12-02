@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BalanceGeneraleComponent } from './balance-generale';
+import { BalancesComponent } from './balances';
 import { ComptablesDossierComponent } from './comptables-dossier';
 import { ExportFecComponent } from './export-fec';
 import { GrandLivreComponent } from './grand-livre';
@@ -49,7 +49,7 @@ const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réess
 @Component({
   imports: [
     RouterLink,
-    BalanceGeneraleComponent,
+    BalancesComponent,
     ComptablesDossierComponent,
     ExportFecComponent,
     FacturesDossier,

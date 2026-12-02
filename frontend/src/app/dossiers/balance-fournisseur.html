@@ -1,0 +1,91 @@
+@if (balance(); as b) {
+  @if (erreur(); as m) {
+    <p class="alerte" role="alert">{{ m }}</p>
+  }
+
+  @if (b.periode) {
+    <div class="filtres">
+      <label class="filtre-libelle" for="bf-periode">Période</label>
+      <select id="bf-periode" (change)="charger(valeur($event))">
+        @for (p of b.periodes; track p.code) {
+          <option [value]="p.code" [selected]="p.code === b.periode">{{ p.libelle }}</option>
+        }
+      </select>
+    </div>
+  }
+
+  <section class="balance" aria-labelledby="titre-balance-fournisseur">
+    <header class="entete-tiers">
+      <h3 id="titre-balance-fournisseur">Balance fournisseur · comptes 401</h3>
+      @if (b.periode && b.comptes.length > 0) {
+        <button type="button" class="bouton bouton--secondaire" (click)="exporter()">Exporter en CSV</button>
+      }
+    </header>
+
+    @if (b.comptes.length === 0) {
+      <!-- CA3 : maquette « État vide » -->
+      <div class="vide">
+        <strong>{{ aucuneEcriture }}</strong>
+        <span class="muted">Les comptes 401 apparaissent dès qu'une facture fournisseur est validée.</span>
+      </div>
+    } @else {
+      <div class="defilement">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Compte</th>
+              <th scope="col">Tiers</th>
+              <th scope="col" class="montant">Débit</th>
+              <th scope="col" class="montant">Crédit</th>
+              <th scope="col" class="montant">Solde</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of b.comptes; track c.compte + c.tiers) {
+              <!-- RG1, RG2 ; RG4 : un clic ouvre ses écritures -->
+              <tr class="ligne-tiers">
+                <td>
+                  <button
+                    type="button"
+                    class="lien"
+                    [attr.aria-expanded]="ouvert() === c.compte + c.tiers"
+                    (click)="basculer(c.compte + c.tiers)"
+                  >
+                    {{ c.compte }}
+                  </button>
+                </td>
+                <td>{{ c.tiers }}</td>
+                <td class="montant">{{ montant(c.debit) }}</td>
+                <td class="montant">{{ montant(c.credit) }}</td>
+                <td class="montant">{{ solde(c.soldeDebiteur, c.soldeCrediteur) }}</td>
+              </tr>
+              @if (ouvert() === c.compte + c.tiers) {
+                @for (e of c.ecritures; track $index) {
+                  <tr class="ecriture-tiers">
+                    <td>{{ date(e.date) }}</td>
+                    <td>{{ e.piece ?? '' }} {{ e.libelle }}</td>
+                    <td class="montant">{{ montant(e.debit) }}</td>
+                    <td class="montant">{{ montant(e.credit) }}</td>
+                    <td></td>
+                  </tr>
+                }
+              }
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total général</th>
+              <td class="montant">{{ total(b.debit) }}</td>
+              <td class="montant">{{ total(b.credit) }}</td>
+              <td class="montant">{{ soldeNet(b) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (erreur(); as m) {
+  <p class="alerte" role="alert">{{ m }}</p>
+} @else {
+  <p class="muted">Chargement…</p>
+}

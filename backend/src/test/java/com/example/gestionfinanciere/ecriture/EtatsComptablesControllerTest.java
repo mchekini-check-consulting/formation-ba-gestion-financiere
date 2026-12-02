@@ -29,7 +29,8 @@ class EtatsComptablesControllerTest {
 
 	private final EtatsComptablesService etats = mock(EtatsComptablesService.class);
 	private final SessionService sessions = mock(SessionService.class);
-	private final EtatsComptablesController controller = new EtatsComptablesController(etats, sessions);
+	private final BalanceTiersService tiers = mock(BalanceTiersService.class);
+	private final EtatsComptablesController controller = new EtatsComptablesController(etats, tiers, sessions);
 
 	private final Cabinet cabinet = new Cabinet("Cabinet Test", "123456789", 120, null, Instant.EPOCH, Instant.EPOCH);
 	private final Compte lucie = Compte.administrateurDe(cabinet, "lucie@test.fr", "x", "Lucie Moreau");
@@ -72,6 +73,21 @@ class EtatsComptablesControllerTest {
 		assertEquals(juin, reponse.getBody());
 		assertEquals(HttpStatus.NOT_FOUND, controller.balance(AUTORISATION, "99", null).getStatusCode());
 		assertEquals(HttpStatus.UNAUTHORIZED, controller.balance(null, "42", null).getStatusCode());
+	}
+
+	// US-59 : balance fournisseur, mêmes droits que le dossier.
+	@Test
+	void balanceFournisseur() {
+		BalanceTiers juin = new BalanceTiers("2026-06", List.of(), "boulangerie-dupont", "401", List.of(),
+				BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+		when(tiers.fournisseurs(lucie, 42L, "2026-06")).thenReturn(Optional.of(juin));
+		when(tiers.fournisseurs(eq(lucie), eq(99L), any())).thenReturn(Optional.empty());
+
+		ResponseEntity<Object> reponse = controller.balanceFournisseur(AUTORISATION, "42", "2026-06");
+		assertEquals(HttpStatus.OK, reponse.getStatusCode());
+		assertEquals(juin, reponse.getBody());
+		assertEquals(HttpStatus.NOT_FOUND, controller.balanceFournisseur(AUTORISATION, "99", null).getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, controller.balanceFournisseur(null, "42", null).getStatusCode());
 	}
 
 }
