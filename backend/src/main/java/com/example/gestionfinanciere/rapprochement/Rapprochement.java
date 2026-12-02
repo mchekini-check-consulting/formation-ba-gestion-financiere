@@ -17,7 +17,7 @@ import com.example.gestionfinanciere.banque.Transaction;
 import com.example.gestionfinanciere.compte.Compte;
 import com.example.gestionfinanciere.facture.Facture;
 
-// US-25 RG3 Rapprochement validé par la comptable (V31__rapprochement.sql) : l'opération bancaire telle
+// US-25 RG3 Rapprochement validé par la comptable (V32__rapprochement.sql) : l'opération bancaire telle
 // qu'elle était à la validation et sa facture.
 @Entity
 @Table(name = "rapprochement")
