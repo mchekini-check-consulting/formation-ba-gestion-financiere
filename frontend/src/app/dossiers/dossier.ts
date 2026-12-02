@@ -10,18 +10,20 @@ import { FacturesDossier } from './factures-dossier';
 import { InvitationDirigeant } from './invitation-dirigeant';
 import { JournalEcrituresComponent } from './journal-ecritures';
 import { PlanComptableDossier } from './plan-comptable-dossier';
+import { RapprochementBancaireComponent } from './rapprochement-bancaire';
 import { TransactionsDossier } from './transactions-dossier';
 
 /**
  * US-11 RG2 : onglets du dossier, « Factures fournisseurs » ouvert par défaut ; US-45 : « Banque » ;
  * US-47 : « Écritures » ; US-49 : « Grand livre » ; US-50 : « Balance » ; US-40 : « Export FEC » ;
- * US-41 : « Plan comptable ».
+ * US-41 : « Plan comptable » ; US-48 : « Rapprochement ».
  */
 export type Onglet =
   | 'fournisseurs'
   | 'clients'
   | 'banque'
   | 'ecritures'
+  | 'rapprochement'
   | 'grand-livre'
   | 'balance'
   | 'export'
@@ -32,6 +34,7 @@ export const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: 'clients', libelle: 'Factures clients' },
   { id: 'banque', libelle: 'Banque' },
   { id: 'ecritures', libelle: 'Écritures' },
+  { id: 'rapprochement', libelle: 'Rapprochement' },
   { id: 'grand-livre', libelle: 'Grand livre' },
   { id: 'balance', libelle: 'Balance' },
   { id: 'export', libelle: 'Export FEC' },
@@ -54,6 +57,7 @@ const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réess
     InvitationDirigeant,
     JournalEcrituresComponent,
     PlanComptableDossier,
+    RapprochementBancaireComponent,
     TransactionsDossier,
   ],
   selector: 'app-dossier',

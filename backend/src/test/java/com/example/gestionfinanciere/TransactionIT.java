@@ -189,4 +189,60 @@ class TransactionIT {
 		assertThat(correction.statusCode()).isEqualTo(409);
 	}
 
+	private HttpResponse<String> rapprochement(String methode, String chemin, String corps, String jeton)
+			throws IOException, InterruptedException {
+		HttpRequest.Builder requete = HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + chemin))
+				.header("Authorization", "Bearer " + jeton).header("Content-Type", "application/json");
+		requete.method(methode, corps == null ? HttpRequest.BodyPublishers.noBody()
+				: HttpRequest.BodyPublishers.ofString(corps));
+		return http.send(requete.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	// US-48 CA1, CA3, RG2 à RG4 : rapprochement du mois du prélèvement EDF validé (512 au crédit de 186,40 €).
+	@Test
+	void us48RapprochementBancaire() throws Exception {
+		String[] jeanEtDossier = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		String dossier = jeanEtDossier[1];
+		String jeton = jeanEtDossier[0];
+		jdbc.update("""
+				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
+				select ?, numero, libelle, false, true, now() from plan_comptable_general""", Long.valueOf(dossier));
+		assertThat(valider(dossier, "bouchon-22", """
+				{"categorie":"ACHAT","tauxTva":20}""", jeton).statusCode()).isEqualTo(200);
+		String base = dossier + "/rapprochement-bancaire";
+
+		HttpResponse<String> etat = rapprochement("GET", base, null, jeton);
+		assertThat(etat.statusCode()).isEqualTo(200);
+		assertThat(etat.body()).contains("\"solde512\":-186.40", "\"pointee\":true", "\"pointees\":1",
+				"\"nonPointees\":0", "\"rapprocheLe\":null");
+		String mois = etat.body().replaceAll(".*\"mois\":\"([0-9-]{7})\".*", "$1");
+		Long ligne = jdbc.queryForObject("""
+				select l.id from ligne_ecriture l join ecriture e on e.id = l.ecriture_id
+				where e.dossier_id = ? and l.numero_compte = '512'""", Long.class, Long.valueOf(dossier));
+
+		// RG3 : dépointer puis repointer la ligne.
+		assertThat(rapprochement("PUT", base + "/" + mois + "/lignes/" + ligne, """
+				{"pointee":false}""", jeton).body()).contains("\"nonPointees\":1");
+		assertThat(rapprochement("PUT", base + "/" + mois + "/lignes/" + ligne, """
+				{"pointee":true}""", jeton).body()).contains("\"pointees\":1");
+		// CA3 : écart restant.
+		HttpResponse<String> ecart = rapprochement("POST", base + "/" + mois, """
+				{"soldeReleve":"0"}""", jeton);
+		assertThat(ecart.statusCode()).isEqualTo(409);
+		assertThat(ecart.body()).contains("Impossible : écart restant de 186,40 €");
+		// CA1, RG4 : écart nul, rapproché par Jean ; verrouillé jusqu'à réouverture.
+		HttpResponse<String> rapproche = rapprochement("POST", base + "/" + mois, """
+				{"soldeReleve":"-186,40"}""", jeton);
+		assertThat(rapproche.statusCode()).isEqualTo(200);
+		assertThat(rapproche.body()).contains("\"soldeReleve\":-186.40", "\"rapprochePar\":\"Jean Dupont\"");
+		assertThat(rapprochement("PUT", base + "/" + mois + "/lignes/" + ligne, """
+				{"pointee":false}""", jeton).statusCode()).isEqualTo(409);
+		assertThat(rapprochement("DELETE", base + "/" + mois, null, jeton).body()).contains("\"rapprocheLe\":null");
+		// RG4 : après l'export, plus rien n'est modifiable.
+		assertThat(exporterFec(dossier, jeton).statusCode()).isEqualTo(200);
+		assertThat(rapprochement("DELETE", base + "/" + mois, null, jeton).statusCode()).isEqualTo(409);
+		assertThat(rapprochement("GET", base, null, jeton).body()).contains("\"exporte\":true");
+	}
+
 }

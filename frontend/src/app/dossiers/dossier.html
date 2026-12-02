@@ -59,6 +59,10 @@
         <!-- US-47 : journal du dossier et correction d'une écriture -->
         <app-journal-ecritures [dossierId]="d.id" />
       }
+      @case ('rapprochement') {
+        <!-- US-48 : état de rapprochement bancaire du mois -->
+        <app-rapprochement-bancaire [dossierId]="d.id" />
+      }
       @case ('grand-livre') {
         <!-- US-49 : grand livre du dossier, par compte -->
         <app-grand-livre [dossierId]="d.id" />

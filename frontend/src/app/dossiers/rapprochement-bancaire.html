@@ -1,0 +1,144 @@
+@if (erreur(); as m) {
+  @if (etat() === null) {
+    <p class="alerte" role="alert">{{ m }}</p>
+  }
+}
+
+@if (etat(); as e) {
+  <header class="entete">
+    <h2>Rapprochement</h2>
+    <p class="muted">
+      Les opérations de la banque et leurs factures
+      @if (e.mois) {
+        · {{ libelleMois() }}
+      }
+    </p>
+  </header>
+
+  <section class="controle" aria-labelledby="titre-controle">
+    <div class="controle__entete">
+      <h3 id="titre-controle">Contrôle du relevé bancaire · compte 512</h3>
+      @if (e.mois) {
+        <span class="muted">{{ resume() }}</span>
+      }
+    </div>
+
+    @if (e.mois === null) {
+      <!-- Maquette « État vide » -->
+      <div class="vide">
+        <span class="vide__icone" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"></path></svg>
+        </span>
+        <strong>Aucune opération sur ce mois</strong>
+        <span class="muted">Le contrôle du relevé apparaît dès que des opérations bancaires sont validées ou saisies.</span>
+      </div>
+    } @else {
+      <div class="controle__saisie">
+        <!-- RG1 : mois et solde du relevé -->
+        <div class="champ champ--mois">
+          <label for="rb-mois">Mois</label>
+          <select id="rb-mois" (change)="charger(valeur($event))">
+            @for (m of e.moisDisponibles; track m.code) {
+              <option [value]="m.code" [selected]="m.code === e.mois">{{ m.libelle }}</option>
+            }
+          </select>
+        </div>
+        <div class="champ champ--solde">
+          <label for="rb-solde">Solde du relevé au {{ date(e.finDeMois!) }}</label>
+          <input
+            id="rb-solde"
+            inputmode="decimal"
+            placeholder="15 231,01 €"
+            [value]="saisie()"
+            [disabled]="!modifiable()"
+            (input)="saisie.set(valeur($event))"
+          />
+        </div>
+        <!-- RG2 : solde du 512 et écart -->
+        <div class="soldes">
+          <span class="soldes__ligne"><span class="muted">Solde du compte 512</span><strong>{{ euros(e.solde512) }}</strong></span>
+          @if (ecart() !== null) {
+            <span class="ecart" [class.ecart--nul]="ecart() === 0"><span>Écart</span><strong>{{ euros(ecart()!) }}</strong></span>
+          }
+        </div>
+        @if (!rapproche()) {
+          <!-- RG4, CA1, CA3 -->
+          <button
+            type="button"
+            class="bouton"
+            [class.bouton--inactif]="!actif()"
+            [attr.aria-disabled]="!actif()"
+            (click)="marquer()"
+          >
+            Marquer comme rapproché
+          </button>
+        } @else if (!e.exporte) {
+          <button type="button" class="bouton bouton--secondaire" (click)="rouvrir()">Modifier le rapprochement</button>
+        }
+      </div>
+
+      @if (erreur(); as m) {
+        <p class="message message--rouge" role="alert">{{ m }}</p>
+      }
+      @if (messageRapproche(); as m) {
+        <p class="message message--vert" role="status">{{ m }}</p>
+      }
+      @if (e.exporte) {
+        <p class="message message--gris" role="status">Les écritures de ce mois sont exportées : le rapprochement n'est plus modifiable.</p>
+      }
+
+      @if (e.lignes.length === 0) {
+        <div class="vide">
+          <strong>Aucune opération sur ce mois</strong>
+          <span class="muted">Aucune ligne ne passe par le compte 512 en {{ libelleMois() }}.</span>
+        </div>
+      } @else {
+        <div class="defilement">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="centre"><span class="masque">Pointer</span></th>
+                <th scope="col">Date</th>
+                <th scope="col">Libellé</th>
+                <th scope="col" class="montant">Débit 512</th>
+                <th scope="col" class="montant">Crédit 512</th>
+                <th scope="col">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of e.lignes; track l.id) {
+                <!-- RG3 -->
+                <tr [class.non-pointee]="!l.pointee">
+                  <td class="centre">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Pointer ' + l.libelle"
+                      [checked]="l.pointee"
+                      [disabled]="!modifiable()"
+                      (change)="pointer(l, coche($event))"
+                    />
+                  </td>
+                  <td>{{ date(l.date) }}</td>
+                  <td>{{ l.libelle }}</td>
+                  <td class="montant">{{ montant(l.debit) }}</td>
+                  <td class="montant">{{ montant(l.credit) }}</td>
+                  <td>
+                    @if (l.pointee) {
+                      <span class="badge badge--vert">Pointée</span>
+                    } @else {
+                      <span class="badge badge--orange">Non pointée</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (explication(); as texte) {
+          <!-- CA2 -->
+          <p class="controle__pied">{{ texte }}</p>
+        }
+      }
+    }
+  </section>
+}

@@ -99,6 +99,7 @@ describe('US-11 Ouvrir un dossier', () => {
       'Factures clients',
       'Banque',
       'Écritures',
+      'Rapprochement',
       'Grand livre',
       'Balance',
       'Export FEC',
@@ -106,6 +107,7 @@ describe('US-11 Ouvrir un dossier', () => {
     ]);
     expect(onglets(page).map((o) => o.getAttribute('aria-selected'))).toEqual([
       'true',
+      'false',
       'false',
       'false',
       'false',
@@ -141,18 +143,38 @@ describe('US-11 Ouvrir un dossier', () => {
     expect(onglets(page)[3].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucune écriture sur cette période');
 
-    // US-49 : l'onglet Grand livre charge le grand livre du dossier.
+    // US-48 : l'onglet Rapprochement charge l'état de rapprochement du dossier.
     onglets(page)[4].click();
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/2/rapprochement-bancaire').flush({
+      mois: null,
+      moisDisponibles: [],
+      finDeMois: null,
+      solde512: 0,
+      soldeReleve: null,
+      lignes: [],
+      pointees: 0,
+      nonPointees: 0,
+      rapprocheLe: null,
+      rapprochePar: null,
+      exporte: false,
+    });
+    await fixture.whenStable();
+    expect(onglets(page)[4].getAttribute('aria-selected')).toBe('true');
+    expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucune opération sur ce mois');
+
+    // US-49 : l'onglet Grand livre charge le grand livre du dossier.
+    onglets(page)[5].click();
     await fixture.whenStable();
     http
       .expectOne('/api/dossiers/2/grand-livre')
       .flush({ periode: null, periodes: [], dossier: 'boulangerie', du: null, au: null, comptes: [], totalDebit: 0, totalCredit: 0 });
     await fixture.whenStable();
-    expect(onglets(page)[4].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[5].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Aucun mouvement sur la période');
 
     // US-50 : l'onglet Balance charge la balance du dossier.
-    onglets(page)[5].click();
+    onglets(page)[6].click();
     await fixture.whenStable();
     http.expectOne('/api/dossiers/2/balance').flush({
       periode: null,
@@ -167,24 +189,24 @@ describe('US-11 Ouvrir un dossier', () => {
       ecart: 0,
     });
     await fixture.whenStable();
-    expect(onglets(page)[5].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[6].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Balance générale');
 
     // US-40 : l'onglet Export FEC n'appelle rien avant le clic sur « Exporter le FEC ».
-    onglets(page)[6].click();
+    onglets(page)[7].click();
     await fixture.whenStable();
-    expect(onglets(page)[6].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[7].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Exporter le FEC');
 
     // US-41 : l'onglet Plan comptable charge le plan du dossier.
-    onglets(page)[7].click();
+    onglets(page)[8].click();
     await fixture.whenStable();
     http.expectOne('/api/dossiers/2/plan-comptable').flush({
       comptes: [{ numero: '401', libelle: 'Fournisseurs', sousCompte: false, actif: true }],
       parDefaut: [{ code: 'BANQUE', libelle: 'Banque', numero: '512' }],
     });
     await fixture.whenStable();
-    expect(onglets(page)[7].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[8].getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector('[role=tabpanel]')?.textContent).toContain('Fournisseurs');
   });
 
