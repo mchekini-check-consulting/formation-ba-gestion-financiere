@@ -72,6 +72,39 @@ export interface Balance {
   ecart: number;
 }
 
+/** US-59 RG4 : une ligne d'écriture d'un tiers. */
+export interface MouvementTiers {
+  date: string;
+  piece: string | null;
+  libelle: string;
+  debit: number;
+  credit: number;
+}
+
+/** US-59 RG1, RG2 : un tiers (« 401EDF ») et ses totaux de la période. */
+export interface CompteTiers {
+  compte: string;
+  tiers: string;
+  debit: number;
+  credit: number;
+  soldeDebiteur: number;
+  soldeCrediteur: number;
+  ecritures: MouvementTiers[];
+}
+
+/** US-59 Balance fournisseur (racine 401) ; periode null : aucune écriture dans le dossier. */
+export interface BalanceTiers {
+  periode: string | null;
+  periodes: Periode[];
+  dossier: string;
+  racine: string;
+  comptes: CompteTiers[];
+  debit: number;
+  credit: number;
+  soldeDebiteur: number;
+  soldeCrediteur: number;
+}
+
 /** US-49, US-50 Grand livre et balance d'un dossier : appels au backend (via le gateway). */
 @Injectable({ providedIn: 'root' })
 export class EtatsService {
@@ -97,6 +130,12 @@ export class EtatsService {
   balance(dossierId: number, periode: string | null): Observable<Balance> {
     const params = periode ? new HttpParams().set('periode', periode) : undefined;
     return this.http.get<Balance>(`${this.url}/${dossierId}/balance`, { params });
+  }
+
+  /** US-59 : balance fournisseur de la période (le mois le plus récent par défaut). */
+  balanceFournisseur(dossierId: number, periode: string | null): Observable<BalanceTiers> {
+    const params = periode ? new HttpParams().set('periode', periode) : undefined;
+    return this.http.get<BalanceTiers>(`${this.url}/${dossierId}/balance-fournisseur`, { params });
   }
 }
 
@@ -187,8 +226,32 @@ export function csvBalance(balance: Balance): string {
   return lignes.join('\r\n') + '\r\n';
 }
 
+/** US-59 RG4 : balance fournisseur en CSV, une ligne par tiers puis le total général. */
+export function csvBalanceTiers(balance: BalanceTiers): string {
+  const montants = (t: { debit: number; credit: number; soldeDebiteur: number; soldeCrediteur: number }) =>
+    [t.debit, t.credit, t.soldeDebiteur, t.soldeCrediteur].map(montantCsv);
+  const lignes = [ligneCsv(['Compte', 'Tiers', 'Débit', 'Crédit', 'Solde débiteur', 'Solde créditeur'])];
+  for (const c of balance.comptes) {
+    lignes.push(ligneCsv([c.compte, c.tiers, ...montants(c)]));
+  }
+  lignes.push(ligneCsv(['', 'Total général', ...montants(balance)]));
+  return lignes.join('\r\n') + '\r\n';
+}
+
+/** US-59 RG2 : solde d'un tiers, « 2 450,00 C » (créditeur), « 186,40 D » (débiteur) ou « 0,00 ». */
+export function soldeTiers(soldeDebiteur: number, soldeCrediteur: number): string {
+  const nombre = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (Math.round(soldeCrediteur * 100) > 0) {
+    return `${nombre.format(soldeCrediteur)} C`;
+  }
+  if (Math.round(soldeDebiteur * 100) > 0) {
+    return `${nombre.format(soldeDebiteur)} D`;
+  }
+  return nombre.format(0);
+}
+
 /** RG4 : « grand-livre_boulangerie-dupont_2026-06.csv », « balance_boulangerie-dupont_2026-06.csv ». */
-export function nomFichierCsv(etat: 'grand-livre' | 'balance', dossier: string, periode: string): string {
+export function nomFichierCsv(etat: 'grand-livre' | 'balance' | 'balance-fournisseur', dossier: string, periode: string): string {
   return `${etat}_${dossier}_${periode}.csv`;
 }
 

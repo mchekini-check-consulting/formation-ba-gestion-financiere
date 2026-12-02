@@ -245,4 +245,36 @@ class TransactionIT {
 		assertThat(rapprochement("GET", base, null, jeton).body()).contains("\"exporte\":true");
 	}
 
+	// US-59 RG1, RG2 : prélèvement EDF validé sur le compte 401 (paiement du fournisseur) ; balance
+	// fournisseur : 401EDF au débit ; RG5 : dossier d'un autre cabinet -> 404.
+	@Test
+	void us59BalanceFournisseur() throws Exception {
+		String[] jeanEtDossier = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		String dossier = jeanEtDossier[1];
+		String jeton = jeanEtDossier[0];
+		jdbc.update("""
+				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
+				select ?, numero, libelle, false, true, now() from plan_comptable_general""", Long.valueOf(dossier));
+		HttpResponse<String> vide = http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + dossier + "/balance-fournisseur"))
+				.header("Authorization", "Bearer " + jeton).GET().build(), HttpResponse.BodyHandlers.ofString());
+		assertThat(vide.statusCode()).isEqualTo(200);
+		assertThat(vide.body()).contains("\"periode\":null", "\"comptes\":[]");
+
+		assertThat(valider(dossier, "bouchon-22", """
+				{"categorie":"ACHAT","numeroCompte":"401","tauxTva":0}""", jeton).statusCode()).isEqualTo(200);
+		HttpResponse<String> balance = http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + dossier + "/balance-fournisseur"))
+				.header("Authorization", "Bearer " + jeton).GET().build(), HttpResponse.BodyHandlers.ofString());
+		assertThat(balance.statusCode()).isEqualTo(200);
+		assertThat(balance.body()).contains("\"compte\":\"401EDF\",\"tiers\":\"EDF\",\"debit\":186.40",
+				"\"soldeDebiteur\":186.40");
+
+		String[] autre = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		assertThat(http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + autre[1] + "/balance-fournisseur"))
+				.header("Authorization", "Bearer " + jeton).GET().build(), HttpResponse.BodyHandlers.ofString())
+				.statusCode()).isEqualTo(404);
+	}
+
 }

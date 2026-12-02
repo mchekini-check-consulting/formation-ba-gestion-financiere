@@ -228,3 +228,35 @@ tr.classe th {
   color: $rouge;
   font-size: 14px;
 }
+
+// US-59 Balance fournisseur : titre et bouton d'export, écritures d'un fournisseur dépliées.
+.entete-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 0 0;
+  border-bottom: 1px solid $bord;
+}
+
+tr.ecriture-tiers td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  background: #f7f9fd;
+  color: $gris;
+  font-size: 13px;
+}
+
+// US-59 « Balance générale » / « Balances tiers » (maquette).
+.choix-balance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .bouton[aria-pressed='false'] {
+    border: 1px solid $champ;
+    background: $creme;
+    color: $encre;
+  }
+}
