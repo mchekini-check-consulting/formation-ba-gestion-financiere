@@ -63,6 +63,10 @@ public class LigneEcriture {
 		return new CalculEcriture.Ligne(numeroCompte, libelle, debit, credit);
 	}
 
+	public Long getId() {
+		return id;
+	}
+
 	public int getOrdre() {
 		return ordre;
 	}
