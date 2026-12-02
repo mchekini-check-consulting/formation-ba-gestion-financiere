@@ -75,38 +75,49 @@ public class BalanceTiersService {
 		}
 		String choisie = periodes.stream().map(JournalEcritures.Periode::code).filter(code -> code.equals(periode))
 				.findFirst().orElse(periodes.get(0).code());
-		LocalDate debut = choisie.length() == 4 ? Year.parse(choisie).atDay(1) : YearMonth.parse(choisie).atDay(1);
-		LocalDate fin = choisie.length() == 4 ? debut.plusYears(1).minusDays(1) : YearMonth.from(debut).atEndOfMonth();
-		List<Ecriture> periodeEcritures = ecritures
-				.findByDossierIdAndDateEcritureBetweenOrderByDateEcritureAscIdAsc(dossierId, debut, fin);
-		Map<Long, String> tiersFactures = tiersFactures(periodeEcritures);
-		Map<Long, String> tiersOperations = tiersOperations(periodeEcritures);
-		Map<String, String> libelles = service.libelles(dossierId);
-
-		Map<String, Cumul> parTiers = new LinkedHashMap<>();
-		for (Ecriture ecriture : periodeEcritures) {
-			for (LigneEcriture ligne : ecriture.getLignes().stream()
-					.sorted(Comparator.comparingInt(LigneEcriture::getOrdre)).toList()) {
-				if (!ligne.getNumeroCompte().startsWith(racine)) {
-					continue;
-				}
-				String tiers = racine.equals(ligne.getNumeroCompte())
-						? tiers(ecriture, tiersFactures, tiersOperations)
-						: Objects.requireNonNullElse(libelles.get(ligne.getNumeroCompte()), ligne.getNumeroCompte());
-				String compte = racine.equals(ligne.getNumeroCompte()) ? code(racine, tiers) : ligne.getNumeroCompte();
-				parTiers.computeIfAbsent(compte + "|" + cle(tiers), k -> new Cumul(compte, tiers))
-						.ajouter(ecriture, ligne);
-			}
-		}
-		List<BalanceTiers.CompteTiers> comptes = parTiers.values().stream().map(Cumul::compte)
-				.sorted(Comparator.comparing(BalanceTiers.CompteTiers::compte)
-						.thenComparing(BalanceTiers.CompteTiers::tiers))
-				.toList();
+		List<BalanceTiers.CompteTiers> comptes = comptes(dossierId, choisie, racine);
 		return Optional.of(new BalanceTiers(choisie, periodes, nom, racine, comptes,
 				somme(comptes.stream().map(BalanceTiers.CompteTiers::debit).toList()),
 				somme(comptes.stream().map(BalanceTiers.CompteTiers::credit).toList()),
 				somme(comptes.stream().map(BalanceTiers.CompteTiers::soldeDebiteur).toList()),
 				somme(comptes.stream().map(BalanceTiers.CompteTiers::soldeCrediteur).toList())));
+	}
+
+	// Écritures de la période (mois « 2026-06 » ou exercice « 2026 »).
+	private List<Ecriture> ecrituresDeLaPeriode(Long dossierId, String periode) {
+		boolean exercice = periode.length() == 4;
+		LocalDate debut = exercice ? Year.parse(periode).atDay(1) : YearMonth.parse(periode).atDay(1);
+		LocalDate fin = exercice ? debut.plusYears(1).minusDays(1) : YearMonth.from(debut).atEndOfMonth();
+		return ecritures.findByDossierIdAndDateEcritureBetweenOrderByDateEcritureAscIdAsc(dossierId, debut, fin);
+	}
+
+	// RG1 : lignes des comptes de la racine, cumulées par tiers.
+	private List<BalanceTiers.CompteTiers> comptes(Long dossierId, String periode, String racine) {
+		List<Ecriture> periodeEcritures = ecrituresDeLaPeriode(dossierId, periode);
+		Map<Long, String> tiersFactures = tiersFactures(periodeEcritures);
+		Map<Long, String> tiersOperations = tiersOperations(periodeEcritures);
+		Map<String, String> libelles = service.libelles(dossierId);
+		Map<String, Cumul> parTiers = new LinkedHashMap<>();
+		for (Ecriture ecriture : periodeEcritures) {
+			String tiersEcriture = tiers(ecriture, tiersFactures, tiersOperations);
+			ecriture.getLignes().stream().sorted(Comparator.comparingInt(LigneEcriture::getOrdre))
+					.filter(ligne -> ligne.getNumeroCompte().startsWith(racine))
+					.forEach(ligne -> cumuler(parTiers, racine, ecriture, ligne, tiersEcriture, libelles));
+		}
+		return parTiers.values().stream().map(Cumul::compte)
+				.sorted(Comparator.comparing(BalanceTiers.CompteTiers::compte)
+						.thenComparing(BalanceTiers.CompteTiers::tiers))
+				.toList();
+	}
+
+	// Compte 401 : regroupé par tiers (401EDF) ; sous-compte du plan (4011) : compte à part.
+	private static void cumuler(Map<String, Cumul> parTiers, String racine, Ecriture ecriture, LigneEcriture ligne,
+			String tiersEcriture, Map<String, String> libelles) {
+		String numero = ligne.getNumeroCompte();
+		boolean racineSeule = racine.equals(numero);
+		String tiers = racineSeule ? tiersEcriture : Objects.requireNonNullElse(libelles.get(numero), numero);
+		String compte = racineSeule ? code(racine, tiers) : numero;
+		parTiers.computeIfAbsent(compte + "|" + cle(tiers), k -> new Cumul(compte, tiers)).ajouter(ecriture, ligne);
 	}
 
 	private Map<Long, String> tiersFactures(List<Ecriture> liste) {
