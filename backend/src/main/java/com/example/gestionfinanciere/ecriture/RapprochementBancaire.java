@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 
 import com.example.gestionfinanciere.compte.Compte;
 
-// US-48 RG1, RG4 Mois rapproché d'un dossier (V32__rapprochement_bancaire.sql) et solde du relevé saisi.
+// US-48 RG1, RG4 Mois rapproché d'un dossier (V33__rapprochement_bancaire.sql) et solde du relevé saisi.
 @Entity
 @Table(name = "rapprochement_bancaire")
 public class RapprochementBancaire {

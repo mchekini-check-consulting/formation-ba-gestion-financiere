@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 
 import com.example.gestionfinanciere.compte.Compte;
 
-// US-48 RG3 Pointage d'une ligne du compte 512 changé à la main (V32__rapprochement_bancaire.sql).
+// US-48 RG3 Pointage d'une ligne du compte 512 changé à la main (V33__rapprochement_bancaire.sql).
 @Entity
 @Table(name = "pointage_bancaire")
 public class PointageBancaire {
