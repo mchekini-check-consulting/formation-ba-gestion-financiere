@@ -9,6 +9,7 @@ import { Equipe } from './equipe/equipe';
 import { Espace } from './espace/espace';
 import { ListeDossiers } from './dossiers/liste-dossiers';
 import { Dossier } from './dossiers/dossier';
+import { BanqueClient } from './espace/banque-client';
 import { EspaceClient } from './espace/espace-client';
 import { ItemsPage } from './items-page/items-page';
 import { Landing } from './landing/landing';
@@ -44,6 +45,8 @@ export const routes: Routes = [
       // US-13 : aperçu et téléchargement d'une facture ; sans connexion, retour à la connexion (RG3).
       { path: 'dossiers/:id/factures/:factureId', component: ApercuFacture, data: { role: 'COLLABORATEUR' } },
       { path: 'espace-client', component: EspaceClient, data: { role: 'DIRIGEANT' } },
+      // US-61 : transactions de l'entreprise, en lecture seule.
+      { path: 'espace-client/banque', component: BanqueClient, data: { role: 'DIRIGEANT' } },
       // US-19 : équipe du cabinet, réservée à ses administrateurs (RG1).
       { path: 'equipe', component: Equipe, data: { role: 'COLLABORATEUR', administrateur: true } },
     ],

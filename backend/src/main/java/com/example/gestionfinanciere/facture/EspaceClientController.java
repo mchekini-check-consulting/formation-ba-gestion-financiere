@@ -159,7 +159,7 @@ public class EspaceClientController {
 	}
 
 	// US-17 : entreprise demandée introuvable (404) ; aucune entreprise du tout (403, comme avant).
-	private static ResponseEntity<Object> sansEntreprise(String demandee) {
+	static ResponseEntity<Object> sansEntreprise(String demandee) {
 		if (demandee == null || demandee.isBlank()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErreurResponse(MESSAGE_SANS_ENTREPRISE));
 		}
