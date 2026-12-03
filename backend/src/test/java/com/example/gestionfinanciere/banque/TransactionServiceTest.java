@@ -100,4 +100,26 @@ class TransactionServiceTest {
 		assertTrue(service(bouchon).lister(jean, 99L).isEmpty());
 	}
 
+	// US-61 RG1, RG4 : le dirigeant voit les transactions de son entreprise, sans la validation du cabinet.
+	@Test
+	void us61TransactionsDuDirigeant() {
+		Transaction edf = transaction(JOUR, "EDF", Transaction.Source.BOUCHON);
+		OperationValidee validee = new OperationValidee(42L, edf, "ACHAT", "607", new BigDecimal("20"), jean, MAINTENANT);
+		when(operations.findByDossierId(42L)).thenReturn(List.of(validee));
+		when(dossiers.findById(42L)).thenReturn(Optional.of(boulangerie));
+		Compte sophie = Compte.dirigeantInvite(42L, "sophie@test.fr", "x", "Sophie Martin");
+
+		List<VueTransaction> liste = service(dossier -> List.of(edf)).duDirigeant(sophie, 42L).orElseThrow();
+		assertEquals(List.of("EDF-BOUCHON"), liste.stream().map(VueTransaction::reference).toList());
+		assertNull(liste.get(0).validation());
+	}
+
+	// US-61 : entreprise disparue entre-temps -> rien.
+	@Test
+	void us61EntrepriseIntrouvable() {
+		Compte sophie = Compte.dirigeantInvite(42L, "sophie@test.fr", "x", "Sophie Martin");
+		when(dossiers.findById(99L)).thenReturn(Optional.empty());
+		assertTrue(service().duDirigeant(sophie, 99L).isEmpty());
+	}
+
 }

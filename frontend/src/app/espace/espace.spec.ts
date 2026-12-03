@@ -78,6 +78,8 @@ describe('Espace connecté (US-07)', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('.menu__liens')?.textContent).toContain('Mon espace');
     expect(page.querySelector('app-modules-menu')).toBeNull();
+    // US-61 : page « Banque » de l'espace client.
+    expect(page.querySelector('.lien-banque')?.getAttribute('href')).toBe('/espace-client/banque');
     // US-17 : le menu d'un dirigeant charge ses entreprises.
     http.expectOne('/api/espace-client/entreprises').flush([]);
     fixture.destroy();

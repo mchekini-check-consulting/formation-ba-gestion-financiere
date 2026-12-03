@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiBase } from '../api';
 import { Sens, Statut } from '../dossiers/facture.service';
+import { Transaction } from '../dossiers/transaction.service';
 
 /**
  * US-16 RG1 : une facture déposée par le dirigeant ; supprimable tant que le cabinet ne l'a pas
@@ -121,5 +122,12 @@ export class EspaceClientService {
 
   supprimer(id: number, entreprise: number | null = null): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`, { params: parametres(null, entreprise) });
+  }
+
+  /** US-61 : transactions de l'entreprise, en lecture seule, les plus récentes d'abord. */
+  transactions(entreprise: number | null = null): Observable<Transaction[]> {
+    return this.http.get<Transaction[]>(`${this.base}/transactions`, {
+      params: parametres(null, entreprise),
+    });
   }
 }

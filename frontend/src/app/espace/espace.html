@@ -68,9 +68,14 @@
         <!-- US-18 : modules à venir, toujours visibles pour les collaborateurs -->
         <app-modules-menu />
       } @else {
-        <a routerLink="/espace-client" routerLinkActive="actif" ariaCurrentWhenActive="page">
+        <a routerLink="/espace-client" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>
           Mon espace
+        </a>
+        <!-- US-61 : entrées et sorties d'argent de l'entreprise, en lecture seule -->
+        <a routerLink="/espace-client/banque" routerLinkActive="actif" ariaCurrentWhenActive="page" class="lien-banque">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"></path></svg>
+          Banque
         </a>
       }
     </div>

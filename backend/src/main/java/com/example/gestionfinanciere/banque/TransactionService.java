@@ -29,6 +29,10 @@ import com.example.gestionfinanciere.logging.Loggable;
 @Loggable
 public class TransactionService {
 
+	// Champ des logs métier et événement de l'espace client (US-61).
+	private static final String LOG_DOSSIER = "dossierId";
+	private static final String EVENEMENT_ESPACE_CLIENT = "espace_client.transactions";
+
 	private static final Comparator<Transaction> PLUS_RECENTES_D_ABORD = Comparator
 			.comparing(Transaction::date).reversed().thenComparing(Transaction::libelle);
 
@@ -52,15 +56,34 @@ public class TransactionService {
 		Optional<Dossier> dossier = AccesDossier.dossierAccessible(dossiers, collaborateur, dossierId);
 		if (dossier.isEmpty()) {
 			EvenementMetier.de("transaction.liste", "introuvable").avec(collaborateur.identifiantsPourLogs())
-					.avec("dossierId", dossierId).warn();
+					.avec(LOG_DOSSIER, dossierId).warn();
 			return Optional.empty();
 		}
 		List<Transaction> transactions = transactions(dossier.get());
 		Map<String, OperationValidee> validees = operations.findByDossierId(dossierId).stream()
 				.collect(Collectors.toMap(OperationValidee::getReference, Function.identity(), (a, b) -> a));
 		EvenementMetier.de("transaction.liste", "consultee").avec(collaborateur.identifiantsPourLogs())
-				.avec("dossierId", dossierId).avec("nombre", transactions.size()).info();
+				.avec(LOG_DOSSIER, dossierId).avec("nombre", transactions.size()).info();
 		return Optional.of(transactions.stream().map(t -> vue(t, validees.get(t.reference()))).toList());
+	}
+
+	/**
+	 * US-61 Transactions de l'entreprise du dirigeant, en lecture seule (RG4) : date, libellé, tiers,
+	 * montant et sens, sans la validation comptable du cabinet. L'appelant a vérifié que l'entreprise
+	 * est l'une des siennes (US-17, EntreprisesDirigeant). Vide si l'entreprise n'existe plus.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<List<VueTransaction>> duDirigeant(Compte dirigeant, Long dossierId) {
+		Optional<Dossier> dossier = dossiers.findById(dossierId);
+		if (dossier.isEmpty()) {
+			EvenementMetier.de(EVENEMENT_ESPACE_CLIENT, "introuvable").avec(dirigeant.identifiantsPourLogs())
+					.avec(LOG_DOSSIER, dossierId).warn();
+			return Optional.empty();
+		}
+		List<Transaction> transactions = transactions(dossier.get());
+		EvenementMetier.de(EVENEMENT_ESPACE_CLIENT, "consultee").avec(dirigeant.identifiantsPourLogs())
+				.avec(LOG_DOSSIER, dossierId).avec("nombre", transactions.size()).info();
+		return Optional.of(transactions.stream().map(t -> VueTransaction.de(t, null)).toList());
 	}
 
 	// Transactions du dossier, tous fournisseurs activés réunis, les plus récentes d'abord.
