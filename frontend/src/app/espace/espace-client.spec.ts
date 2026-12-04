@@ -66,7 +66,11 @@ describe('Espace client du dirigeant (US-15, US-38, US-16)', () => {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'DIRIGEANT', nomAffiche: 'Sophie Martin' });
   });
 
-  afterEach(() => http.verify());
+  // US-62 : les graphiques de l'accueil chargent les transactions ; testés dans graphiques-client.spec.ts.
+  afterEach(() => {
+    http.match((r) => r.url === '/api/espace-client/transactions');
+    http.verify();
+  });
 
   async function ouvrir(factures: FactureDeposee[] = [TICKET, LOYER]) {
     const fixture: ComponentFixture<EspaceClient> = TestBed.createComponent(EspaceClient);
