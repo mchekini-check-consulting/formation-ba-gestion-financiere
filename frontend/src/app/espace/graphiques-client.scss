@@ -1,0 +1,263 @@
+// US-62 Graphiques de l'espace client : mêmes couleurs que la page Banque (US-61).
+$encre: #0b1b3a;
+$or: #1d4ed8;
+$bord: #dbe4f0;
+$gris: #42526b;
+$vert: #2f7d43;
+$rouge: #c0392b;
+$rouge-fonce: #8c1d18;
+
+:host {
+  display: block;
+}
+
+.graphiques {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: $encre;
+}
+
+.granularites {
+  display: flex;
+  gap: 4px;
+}
+
+.granularite {
+  padding: 6px 12px;
+  border: 1px solid $bord;
+  border-radius: 999px;
+  background: #fff;
+  color: $gris;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: $or;
+    background: $or;
+    color: #fff;
+  }
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.carte {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid $bord;
+  border-radius: 16px;
+  background: #fff;
+}
+
+figcaption {
+  font-size: 13px;
+  font-weight: 700;
+  color: $gris;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.legende {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: $encre;
+}
+
+.legende__item::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.legende__item--entree::before {
+  background: $vert;
+}
+
+.legende__item--sortie::before {
+  background: $rouge;
+}
+
+.barres {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 190px;
+}
+
+.colonne {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &--choisie {
+    background: #f3f6fb;
+  }
+
+  &--choisie {
+    border-color: $bord;
+  }
+}
+
+.colonne__barres {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid $bord;
+}
+
+.barre {
+  position: relative;
+  width: 40%;
+  max-width: 22px;
+  border-radius: 4px 4px 0 0;
+
+  &--entree {
+    background: $vert;
+  }
+
+  &--sortie {
+    background: $rouge;
+  }
+
+  // RG4 : montant exact au survol.
+  &:hover .infobulle {
+    display: block;
+  }
+}
+
+.infobulle {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: $encre;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.colonne__libelle {
+  font-size: 12px;
+  color: $gris;
+  white-space: nowrap;
+}
+
+.total-sorties {
+  margin: 6px 0 10px;
+  font-size: 22px;
+  font-weight: 800;
+  color: $rouge-fonce;
+}
+
+.repartition {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    font-size: 13px;
+  }
+}
+
+.repartition__tiers {
+  overflow: hidden;
+  font-weight: 600;
+  color: $encre;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repartition__montant {
+  font-variant-numeric: tabular-nums;
+  color: $encre;
+}
+
+.repartition__jauge {
+  height: 8px;
+  border-radius: 999px;
+  background: #f3f6fb;
+  overflow: hidden;
+}
+
+.repartition__part {
+  display: block;
+  height: 100%;
+  background: $rouge;
+}
+
+.repartition__pourcentage {
+  font-size: 12px;
+  color: $gris;
+}
+
+.vide,
+.muted {
+  margin: 8px 0;
+  color: $gris;
+}
+
+.vide {
+  padding: 24px;
+  border: 1px dashed $bord;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.alerte {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fdecea;
+  color: $rouge-fonce;
+}

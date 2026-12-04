@@ -4,6 +4,7 @@ import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { LIBELLES_STATUT, PASTILLES_STATUT, Sens, formaterDepot } from '../dossiers/facture.service';
 import { SessionService } from '../session/session.service';
 import { EspaceClientService, FICHIERS_MAX, FactureDeposee, refusAvantEnvoi } from './espace-client.service';
+import { GraphiquesClient } from './graphiques-client';
 
 const MESSAGE_INDISPONIBLE = 'Le service est momentanément indisponible. Réessayez.';
 export const MESSAGE_TROP_DE_FICHIERS = `Vous pouvez déposer ${FICHIERS_MAX} fichiers maximum à la fois`;
@@ -51,10 +52,11 @@ export function resumeDepot(deposees: number, refus: FichierRefuse[]): string {
  * Espace client du dirigeant (page d'arrivée après la connexion, US-03 RG3) : US-15 déposer
  * ses factures fournisseurs, US-38 ses factures clients, US-16 suivre et supprimer ses dépôts.
  * US-17 : l'entreprise choisie dans le menu (dès 2 entreprises) est celle dont on voit et dépose
- * les factures ; changer d'entreprise recharge la liste.
+ * les factures ; changer d'entreprise recharge la liste. US-62 : graphiques des entrées et sorties en tête.
  */
 @Component({
   selector: 'app-espace-client',
+  imports: [GraphiquesClient],
   templateUrl: './espace-client.html',
   styleUrl: './espace-client.scss',
 })
