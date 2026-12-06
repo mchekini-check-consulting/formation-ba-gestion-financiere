@@ -26,7 +26,11 @@ describe('Espace connecté (US-07)', () => {
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
-  afterEach(() => http.verify());
+  // US-62 : les graphiques de l'accueil chargent les transactions ; testés dans graphiques-client.spec.ts.
+  afterEach(() => {
+    http.match((r) => r.url === '/api/espace-client/transactions');
+    http.verify();
+  });
 
   function connecter(role: 'COLLABORATEUR' | 'DIRIGEANT', nomAffiche: string) {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role, nomAffiche });

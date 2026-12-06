@@ -1,0 +1,84 @@
+<section class="graphiques" aria-labelledby="titre-graphiques">
+  <div class="entete">
+    <h2 id="titre-graphiques">Entrées et sorties d'argent</h2>
+    <!-- RG3 : mois, trimestre ou année -->
+    <div class="granularites" role="group" aria-label="Période">
+      @for (g of granularites; track g.id) {
+        <button
+          type="button"
+          class="granularite"
+          [attr.aria-pressed]="granularite() === g.id"
+          (click)="choisirGranularite(g.id)"
+        >
+          {{ g.libelle }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (erreur()) {
+    <p class="alerte" role="alert">{{ indisponible }}</p>
+  } @else if (transactions() === null) {
+    <p class="muted">Chargement…</p>
+  } @else if (vide()) {
+    <!-- RG5 / CA3 -->
+    <p class="vide">{{ aucuneTransaction }}</p>
+  } @else {
+    <div class="cartes">
+      <!-- RG1 : entrées (vert) et sorties (rouge), période par période -->
+      <figure class="carte">
+        <figcaption>{{ titreBarres() }}</figcaption>
+        <!-- RG4 : couleurs doublées d'un libellé -->
+        <p class="legende">
+          <span class="legende__item legende__item--entree">Entrées</span>
+          <span class="legende__item legende__item--sortie">Sorties</span>
+        </p>
+        <div class="barres">
+          @for (p of periodes(); track p.cle) {
+            <button
+              type="button"
+              class="colonne"
+              [class.colonne--choisie]="p.cle === periodeChoisie().cle"
+              [attr.aria-pressed]="p.cle === periodeChoisie().cle"
+              [attr.aria-label]="description(p)"
+              (click)="choisirPeriode(p)"
+            >
+              <span class="colonne__barres">
+                <span class="barre barre--entree" [style.height]="hauteur(p.totaux.entrees)">
+                  <!-- RG4 : montant exact au survol -->
+                  <span class="infobulle">Entrées {{ montant(p.totaux.entrees) }}</span>
+                </span>
+                <span class="barre barre--sortie" [style.height]="hauteur(p.totaux.sorties)">
+                  <span class="infobulle">Sorties {{ montant(p.totaux.sorties) }}</span>
+                </span>
+              </span>
+              <span class="colonne__libelle">{{ p.libelle }}</span>
+            </button>
+          }
+        </div>
+      </figure>
+
+      <!-- RG2 : sorties de la période choisie par tiers principal -->
+      <figure class="carte">
+        <figcaption>Sorties de {{ periodeChoisie().libelle }} par tiers</figcaption>
+        <p class="total-sorties">{{ montant(periodeChoisie().totaux.sorties) }}</p>
+        @if (repartition().length === 0) {
+          <p class="vide">{{ aucuneSortie }}</p>
+        } @else {
+          <ul class="repartition">
+            @for (r of repartition(); track r.tiers) {
+              <li [title]="r.tiers + ' : ' + montant(r.montant)">
+                <span class="repartition__tiers">{{ r.tiers }}</span>
+                <span class="repartition__montant">{{ montant(r.montant) }}</span>
+                <span class="repartition__jauge" aria-hidden="true">
+                  <span class="repartition__part" [style.width.%]="r.part"></span>
+                </span>
+                <span class="repartition__pourcentage">{{ r.part }} %</span>
+              </li>
+            }
+          </ul>
+        }
+      </figure>
+    </div>
+  }
+</section>
