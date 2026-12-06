@@ -90,4 +90,17 @@ class EtatsComptablesControllerTest {
 		assertEquals(HttpStatus.UNAUTHORIZED, controller.balanceFournisseur(null, "42", null).getStatusCode());
 	}
 
+	// US-60 : balance client, mêmes droits que le dossier.
+	@Test
+	void balanceClient() {
+		BalanceTiers juin = new BalanceTiers("2026-06", List.of(), "boulangerie-dupont", "411", List.of(),
+				BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+		when(tiers.clients(lucie, 42L, "2026-06")).thenReturn(Optional.of(juin));
+		when(tiers.clients(eq(lucie), eq(99L), any())).thenReturn(Optional.empty());
+
+		assertEquals(juin, controller.balanceClient(AUTORISATION, "42", "2026-06").getBody());
+		assertEquals(HttpStatus.NOT_FOUND, controller.balanceClient(AUTORISATION, "99", null).getStatusCode());
+		assertEquals(HttpStatus.UNAUTHORIZED, controller.balanceClient(null, "42", null).getStatusCode());
+	}
+
 }

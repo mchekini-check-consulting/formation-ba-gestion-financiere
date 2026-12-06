@@ -277,4 +277,26 @@ class TransactionIT {
 				.statusCode()).isEqualTo(404);
 	}
 
+	// US-60 RG1, RG2 : virement du Restaurant Le Fournil validé sur le compte 411 (encaissement client) ;
+	// balance client : 411RESTAURANT au crédit.
+	@Test
+	void us60BalanceClient() throws Exception {
+		String[] jeanEtDossier = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		String dossier = jeanEtDossier[1];
+		String jeton = jeanEtDossier[0];
+		jdbc.update("""
+				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
+				select ?, numero, libelle, false, true, now() from plan_comptable_general""", Long.valueOf(dossier));
+		assertThat(valider(dossier, "bouchon-24", """
+				{"categorie":"VENTE","numeroCompte":"411","tauxTva":0}""", jeton).statusCode()).isEqualTo(200);
+
+		HttpResponse<String> balance = http.send(HttpRequest
+				.newBuilder(URI.create("http://localhost:" + port + "/dossiers/" + dossier + "/balance-client"))
+				.header("Authorization", "Bearer " + jeton).GET().build(), HttpResponse.BodyHandlers.ofString());
+		assertThat(balance.statusCode()).isEqualTo(200);
+		assertThat(balance.body()).contains("\"racine\":\"411\"",
+				"\"compte\":\"411RESTAURANT\",\"tiers\":\"Restaurant Le Fournil\"", "\"credit\":640.00",
+				"\"soldeCrediteur\":640.00");
+	}
+
 }

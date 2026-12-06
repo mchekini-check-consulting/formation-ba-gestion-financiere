@@ -14,19 +14,26 @@
     </div>
   }
 
-  <section class="balance" aria-labelledby="titre-balance-fournisseur">
+  <section class="balance" aria-labelledby="titre-balance-tiers">
     <header class="entete-tiers">
-      <h3 id="titre-balance-fournisseur">Balance fournisseur · comptes 401</h3>
-      @if (b.periode && b.comptes.length > 0) {
-        <button type="button" class="bouton bouton--secondaire" (click)="exporter()">Exporter en CSV</button>
-      }
+      <h3 id="titre-balance-tiers">{{ textes[tiers()].titre }}</h3>
+      <div class="actions-tiers">
+        <div class="bascule" role="group" aria-label="Balance tiers affichée">
+          @for (t of types; track t) {
+            <button type="button" [attr.aria-pressed]="tiers() === t" (click)="choisir(t)">{{ textes[t].bouton }}</button>
+          }
+        </div>
+        @if (b.periode && b.comptes.length > 0) {
+          <button type="button" class="bouton bouton--secondaire" (click)="exporter()">Exporter en CSV</button>
+        }
+      </div>
     </header>
 
     @if (b.comptes.length === 0) {
       <!-- CA3 : maquette « État vide » -->
       <div class="vide">
         <strong>{{ aucuneEcriture }}</strong>
-        <span class="muted">Les comptes 401 apparaissent dès qu'une facture fournisseur est validée.</span>
+        <span class="muted">{{ textes[tiers()].vide }}</span>
       </div>
     } @else {
       <div class="defilement">

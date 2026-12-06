@@ -29,7 +29,7 @@ import com.example.gestionfinanciere.facture.FactureRepository;
 import com.example.gestionfinanciere.logging.Loggable;
 
 /**
- * US-59 Balance fournisseur : lignes des comptes 401 de la période, regroupées par tiers. Les factures
+ * US-59 Balance fournisseur (401) et US-60 Balance client (411) : lignes des comptes de la période, regroupées par tiers. Les factures
  * passent toutes sur le compte 401 : le tiers est celui de la facture (US-56) ou de l'opération bancaire
  * validée sur le 401 (US-30, paiement : CA2). Code affiché : « 401 » + premier mot du tiers (401EDF) ; un
  * sous-compte du plan (4011) reste un compte à part. Mêmes droits (RG5) et périodes que la balance générale.
@@ -61,6 +61,12 @@ public class BalanceTiersService {
 	@Transactional(readOnly = true)
 	public Optional<BalanceTiers> fournisseurs(Compte collaborateur, Long dossierId, String periode) {
 		return balance(collaborateur, dossierId, periode, CalculEcriture.COMPTE_FOURNISSEUR);
+	}
+
+	/** US-60 : balance des comptes clients 411 ; vide si le dossier n'est pas accessible. */
+	@Transactional(readOnly = true)
+	public Optional<BalanceTiers> clients(Compte collaborateur, Long dossierId, String periode) {
+		return balance(collaborateur, dossierId, periode, CalculEcriture.COMPTE_CLIENT);
 	}
 
 	private Optional<BalanceTiers> balance(Compte collaborateur, Long dossierId, String periode, String racine) {
