@@ -203,4 +203,64 @@ class BalanceTiersServiceTest {
 		assertEquals("cafe lumiere", BalanceTiersService.cle("  Café   Lumière "));
 	}
 
+	// US-60 Facture de vente du client, au journal des ventes.
+	private void vente(long id, String tiers, String date, String piece, CalculEcriture.Ligne... lignes) {
+		Facture facture = mock(Facture.class);
+		when(facture.getId()).thenReturn(id);
+		when(facture.getNomTiers()).thenReturn(tiers);
+		lesFactures.add(facture);
+		Ecriture ecriture = Ecriture.au(Ecriture.Journal.VT, 42L, id);
+		ecriture.remplir(new CalculEcriture.Resultat(LocalDate.parse(date), piece, tiers + " " + piece,
+				List.of(lignes)), lucie, MAINTENANT);
+		journal.add(ecriture);
+	}
+
+	// US-60 CA1 : facture F-2026-014 non encaissée, débit et solde débiteur de 1 440,00 € ; les
+	// fournisseurs n'y figurent pas.
+	@Test
+	void us60Ca1FactureNonEncaissee() {
+		vente(10, "Mairie de Lyon", "2026-06-12", "F-2026-014", ligne("411", "1440", "0"), ligne("706", "0", "1200"),
+				ligne("44571", "0", "240"));
+		facture(1, "EDF", "2026-06-12", "F-EDF-06", ligne("606", "186.40", "0"), ligne("401", "0", "186.40"));
+
+		BalanceTiers juin = service.clients(lucie, 42L, "2026-06").orElseThrow();
+
+		assertEquals("411", juin.racine());
+		assertEquals(1, juin.comptes().size());
+		BalanceTiers.CompteTiers mairie = compte(juin, "411MAIRIE");
+		assertEquals("Mairie de Lyon", mairie.tiers());
+		assertEquals(euros("1440.00"), mairie.debit());
+		assertEquals(euros("1440.00"), mairie.soldeDebiteur());
+		assertEquals(euros("0.00"), mairie.soldeCrediteur());
+		assertEquals(euros("1440.00"), juin.soldeDebiteur());
+	}
+
+	// US-60 CA2 : encaissement validé sur le 411, solde nul ; RG3 : total = solde du 411 de la balance générale.
+	@Test
+	void us60Ca2FactureEncaissee() {
+		vente(10, "Mairie de Lyon", "2026-06-12", "F-2026-014", ligne("411", "1440", "0"), ligne("706", "0", "1440"));
+		operation(6, "MAIRIE DE LYON", "2026-06-18", ligne("512", "1440", "0"), ligne("411", "0", "1440"));
+
+		BalanceTiers juin = service.clients(lucie, 42L, "2026-06").orElseThrow();
+
+		BalanceTiers.CompteTiers mairie = compte(juin, "411MAIRIE");
+		assertEquals(euros("1440.00"), mairie.credit());
+		assertEquals(euros("0.00"), mairie.soldeDebiteur());
+		assertEquals(euros("0.00"), mairie.soldeCrediteur());
+		assertEquals(2, mairie.ecritures().size());
+		Balance.LigneBalance compte411 = etats.balance(lucie, 42L, "2026-06").orElseThrow().classes().stream()
+				.flatMap(c -> c.comptes().stream()).filter(l -> l.numero().equals("411")).findFirst().orElseThrow();
+		assertEquals(compte411.debit(), juin.debit());
+		assertEquals(compte411.credit(), juin.credit());
+	}
+
+	// US-60 CA3 : aucune facture client ; RG5 : dossier non attribué.
+	@Test
+	void us60Ca3AucuneEcriture() {
+		facture(1, "EDF", "2026-06-12", "F-EDF-06", ligne("606", "186.40", "0"), ligne("401", "0", "186.40"));
+		assertTrue(service.clients(lucie, 42L, "2026-06").orElseThrow().comptes().isEmpty());
+		when(dossiers.findByIdAndCabinetId(eq(99L), any())).thenReturn(Optional.empty());
+		assertTrue(service.clients(lucie, 99L, null).isEmpty());
+	}
+
 }

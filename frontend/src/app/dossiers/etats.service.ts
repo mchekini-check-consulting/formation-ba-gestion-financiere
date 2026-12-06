@@ -92,7 +92,10 @@ export interface CompteTiers {
   ecritures: MouvementTiers[];
 }
 
-/** US-59 Balance fournisseur (racine 401) ; periode null : aucune écriture dans le dossier. */
+/** US-59 fournisseurs (401), US-60 clients (411). */
+export type TypeTiers = 'fournisseur' | 'client';
+
+/** US-59 Balance fournisseur (racine 401) ou US-60 balance client (racine 411) ; periode null : aucune écriture dans le dossier. */
 export interface BalanceTiers {
   periode: string | null;
   periodes: Periode[];
@@ -132,10 +135,10 @@ export class EtatsService {
     return this.http.get<Balance>(`${this.url}/${dossierId}/balance`, { params });
   }
 
-  /** US-59 : balance fournisseur de la période (le mois le plus récent par défaut). */
-  balanceFournisseur(dossierId: number, periode: string | null): Observable<BalanceTiers> {
+  /** US-59 : balance fournisseur, US-60 : balance client, de la période (le mois le plus récent par défaut). */
+  balanceTiers(dossierId: number, tiers: TypeTiers, periode: string | null): Observable<BalanceTiers> {
     const params = periode ? new HttpParams().set('periode', periode) : undefined;
-    return this.http.get<BalanceTiers>(`${this.url}/${dossierId}/balance-fournisseur`, { params });
+    return this.http.get<BalanceTiers>(`${this.url}/${dossierId}/balance-${tiers}`, { params });
   }
 }
 
@@ -251,7 +254,9 @@ export function soldeTiers(soldeDebiteur: number, soldeCrediteur: number): strin
 }
 
 /** RG4 : « grand-livre_boulangerie-dupont_2026-06.csv », « balance_boulangerie-dupont_2026-06.csv ». */
-export function nomFichierCsv(etat: 'grand-livre' | 'balance' | 'balance-fournisseur', dossier: string, periode: string): string {
+export function nomFichierCsv(
+  etat: 'grand-livre' | 'balance' | 'balance-fournisseur' | 'balance-client',
+  dossier: string, periode: string): string {
   return `${etat}_${dossier}_${periode}.csv`;
 }
 

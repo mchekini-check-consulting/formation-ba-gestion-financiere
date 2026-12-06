@@ -25,6 +25,7 @@ import com.example.gestionfinanciere.dossier.DossierController;
 //   GET /dossiers/{id}/grand-livre?periode=2026-06&du=6&au=6999   grand livre de la période (tous les comptes par défaut)
 //   GET /dossiers/{id}/balance?periode=2026-06                    balance de la période
 //   GET /dossiers/{id}/balance-fournisseur?periode=2026-06        balance fournisseur (US-59)
+//   GET /dossiers/{id}/balance-client?periode=2026-06             balance client (US-60)
 @RestController
 @RequestMapping("/dossiers/{dossierId}")
 public class EtatsComptablesController {
@@ -66,6 +67,13 @@ public class EtatsComptablesController {
 			@PathVariable String dossierId, @RequestParam(required = false) String periode) {
 		return avecDossier(autorisation, dossierId,
 				(compte, numero) -> reponse(tiers.fournisseurs(compte, numero, periode)));
+	}
+
+	@GetMapping("/balance-client")
+	public ResponseEntity<Object> balanceClient(
+			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
+			@PathVariable String dossierId, @RequestParam(required = false) String periode) {
+		return avecDossier(autorisation, dossierId, (compte, numero) -> reponse(tiers.clients(compte, numero, periode)));
 	}
 
 	private static ResponseEntity<Object> reponse(Optional<?> etat) {

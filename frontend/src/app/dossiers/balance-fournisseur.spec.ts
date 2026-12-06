@@ -184,4 +184,64 @@ describe('US-59 Consulter la balance fournisseur', () => {
     expect(boutons[1].getAttribute('aria-pressed')).toBe('true');
     expect(texte(page.querySelector('h3'))).toBe('Balance fournisseur · comptes 401');
   });
+
+  it('US-60 CA1, CA2, CA3 : bascule « Balance client », même période, solde D, export et état vide', async () => {
+    const { fixture, page } = await afficher();
+    const bascule = () => [...page.querySelectorAll<HTMLButtonElement>('.bascule button')];
+    expect(bascule().map((b) => texte(b))).toEqual(['Balance fournisseur', 'Balance client']);
+    expect(bascule().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+
+    bascule()[1].click();
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/2/balance-client?periode=2026-06').flush({
+      ...JUIN,
+      racine: '411',
+      comptes: [
+        {
+          compte: '411MAIRIE',
+          tiers: 'Mairie de Lyon',
+          debit: 1440,
+          credit: 0,
+          soldeDebiteur: 1440,
+          soldeCrediteur: 0,
+          ecritures: [],
+        },
+      ],
+      debit: 1440,
+      credit: 0,
+      soldeDebiteur: 1440,
+      soldeCrediteur: 0,
+    });
+    await fixture.whenStable();
+    expect(texte(page.querySelector('h3'))).toBe('Balance client · comptes 411');
+    expect(bascule().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect([...page.querySelectorAll('.ligne-tiers td')].map((td) => texte(td).replace(ESPACE, ' '))).toEqual([
+      '411MAIRIE',
+      'Mairie de Lyon',
+      '1 440,00',
+      '',
+      '1 440,00 D',
+    ]);
+
+    const creer = vi.spyOn(globalThis.URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(globalThis.URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const lien = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('balance-client_boulangerie-dupont_2026-06.csv');
+    });
+    [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => texte(b) === 'Exporter en CSV')!.click();
+    expect(creer).toHaveBeenCalled();
+    expect(lien).toHaveBeenCalled();
+
+    // Un second clic sur le bouton déjà choisi ne recharge rien ; CA3 : client sans écriture.
+    bascule()[1].click();
+    await fixture.whenStable();
+    const select = page.querySelector<HTMLSelectElement>('#bf-periode')!;
+    select.value = '2026-05';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne('/api/dossiers/2/balance-client?periode=2026-05').flush({ ...JUIN, racine: '411', comptes: [] });
+    await fixture.whenStable();
+    expect(texte(page.querySelector('.vide strong'))).toBe('Aucune écriture sur cette période');
+    expect(texte(page.querySelector('.vide .muted'))).toBe("Les comptes 411 apparaissent dès qu'une facture client est validée.");
+  });
 });
