@@ -314,7 +314,7 @@ class TransactionIT {
 				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
 				select ?, numero, libelle, false, true, now() from plan_comptable_general""", dossier);
 		com.example.gestionfinanciere.demo.JeuDemoService jeu = new com.example.gestionfinanciere.demo.JeuDemoService(
-				nom.toUpperCase(java.util.Locale.ROOT), dossiers,
+				nom.toUpperCase(java.util.Locale.ROOT), dossiers, comptes,
 				contexte.getBean(com.example.gestionfinanciere.facture.FactureRepository.class),
 				contexte.getBean(com.example.gestionfinanciere.facture.LectureFactureService.class),
 				contexte.getBean(com.example.gestionfinanciere.facture.CorrectionFactureService.class),
