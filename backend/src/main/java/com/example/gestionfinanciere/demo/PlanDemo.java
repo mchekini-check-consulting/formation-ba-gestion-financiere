@@ -3,10 +3,12 @@ package com.example.gestionfinanciere.demo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,8 +46,9 @@ final class PlanDemo {
 	private static final BigDecimal CENT = BigDecimal.valueOf(100);
 	private static final double CONFIANCE = 0.97;
 	private static final double DOUTE = 0.55;
-	private static final int JOURS_AVANT_PRELEVEMENT = 12;
-	private static final int JOURS_AVANT_VIREMENT = 20;
+	// US-25 RG1 : facture proposée à une opération à 10 jours près ; datée 5 jours avant, recalée au-delà de 7.
+	static final int JOURS_AVANT_OPERATION = 5;
+	static final int ECART_MAX = 7;
 	private static final DateTimeFormatter AAMMJJ = DateTimeFormatter.ofPattern("yyMMdd");
 	private static final Pattern NUMERO_DANS_LIBELLE = Pattern.compile("Facture\\s+(\\S+)$");
 
@@ -124,12 +127,12 @@ final class PlanDemo {
 		if (fournisseur != null && t.sens() == Transaction.Sens.SORTIE) {
 			String numero = fournisseur.prefixe() + t.date().format(AAMMJJ);
 			return Optional.of(traitee(Facture.Sens.ACHAT, informations(FOURNISSEUR, t.tiers(), numero,
-					t.date().minusDays(JOURS_AVANT_PRELEVEMENT), t.montant(), fournisseur)));
+					t.date().minusDays(JOURS_AVANT_OPERATION), t.montant(), fournisseur)));
 		}
 		Profil client = CLIENTS.get(t.tiers());
 		if (client != null && t.sens() == Transaction.Sens.ENTREE) {
 			return Optional.of(traitee(Facture.Sens.VENTE, informations(CLIENT, t.tiers(), numeroClient(t, client),
-					t.date().minusDays(JOURS_AVANT_VIREMENT), t.montant(), client)));
+					t.date().minusDays(JOURS_AVANT_OPERATION), t.montant(), client)));
 		}
 		return Optional.empty();
 	}
@@ -207,6 +210,46 @@ final class PlanDemo {
 		return new ResultatLecture(true, i.typeTiers(), i.nomTiers(), i.numeroFacture(), i.dateEmission(),
 				i.montantHt(), i.montantTva(), i.tauxTva(), i.montantTtc(), i.compteContrepartie(), confiances,
 				facture.aVerifier(), List.of());
+	}
+
+	// Facture du jeu déjà en base : ce qu'il faut pour la relier à son opération.
+	record FactureExistante(Long id, Facture.Sens sens, String tiers, BigDecimal ttc, LocalDate date) {
+	}
+
+	/**
+	 * Le bouchon bancaire glisse d'un jour chaque jour (« il y a N jours »), pas les factures : chaque facture
+	 * du jeu liée à une opération (même tiers, même montant, même sens) est redatée JOURS_AVANT_OPERATION
+	 * jours avant elle dès que l'écart dépasse ECART_MAX. Factures et opérations d'un même tiers et d'un
+	 * même montant (loyer, abonnement) sont appariées dans l'ordre des dates. Renvoie id -> nouvelle date.
+	 */
+	static Map<Long, LocalDate> recalages(List<FactureExistante> factures, List<Transaction> transactions) {
+		Map<String, List<Transaction>> operations = new HashMap<>();
+		transactions.stream().filter(t -> facture(t).isPresent()).sorted(Comparator.comparing(Transaction::date))
+				.forEach(t -> operations.computeIfAbsent(cle(sensFacture(t), t.tiers(), t.montant()),
+						k -> new ArrayList<>()).add(t));
+		Map<String, List<FactureExistante>> parCle = factures.stream()
+				.filter(f -> f.tiers() != null && f.ttc() != null && f.date() != null)
+				.sorted(Comparator.comparing(FactureExistante::date))
+				.collect(Collectors.groupingBy(f -> cle(f.sens(), f.tiers(), f.ttc())));
+		Map<Long, LocalDate> recalages = new HashMap<>();
+		parCle.forEach((cle, liste) -> {
+			List<Transaction> ops = operations.getOrDefault(cle, List.of());
+			for (int i = 0; i < Math.min(liste.size(), ops.size()); i++) {
+				LocalDate cible = ops.get(i).date().minusDays(JOURS_AVANT_OPERATION);
+				if (Math.abs(ChronoUnit.DAYS.between(liste.get(i).date(), ops.get(i).date())) > ECART_MAX) {
+					recalages.put(liste.get(i).id(), cible);
+				}
+			}
+		});
+		return recalages;
+	}
+
+	private static Facture.Sens sensFacture(Transaction t) {
+		return t.sens() == Transaction.Sens.SORTIE ? Facture.Sens.ACHAT : Facture.Sens.VENTE;
+	}
+
+	private static String cle(Facture.Sens sens, String tiers, BigDecimal montant) {
+		return sens + "|" + tiers.toLowerCase(Locale.ROOT) + "|" + montant.stripTrailingZeros().toPlainString();
 	}
 
 	private static FactureDemo traitee(Facture.Sens sens, InformationsFacture informations) {

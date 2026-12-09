@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 
 import com.example.gestionfinanciere.banque.DemandeValidation;
@@ -173,6 +174,52 @@ class JeuDemoServiceTest {
 		when(rapprochements.consulter(lucie, 42L, "2026-12")).thenReturn(Optional.empty());
 		assertEquals(0, service(NOM).rapprocher(42L, lucie));
 		verify(rapprochements, never()).pointer(any(), anyLong(), anyString(), anyLong(), eq(false));
+	}
+
+	private Facture factureEnBase(long id, String fichier, String tiers, String ttc, int ilYaJours,
+			Facture.Statut statut) {
+		Facture f = mock(Facture.class);
+		when(f.getId()).thenReturn(id);
+		when(f.getNomFichier()).thenReturn(fichier);
+		when(f.getSens()).thenReturn(Facture.Sens.ACHAT);
+		when(f.getNomTiers()).thenReturn(tiers);
+		when(f.getMontantTtc()).thenReturn(new BigDecimal(ttc));
+		when(f.getDateEmission()).thenReturn(AUJOURDHUI.minusDays(ilYaJours));
+		when(f.getStatut()).thenReturn(statut);
+		return f;
+	}
+
+	private static Transaction prelevement(String reference, int ilYaJours, String tiers, String montant) {
+		return new Transaction(reference, AUJOURDHUI.minusDays(ilYaJours), "PRLV " + tiers, tiers,
+				new BigDecimal(montant), Transaction.Sens.SORTIE, Transaction.Source.BOUCHON);
+	}
+
+	// Dossier déjà rempli : les factures du jeu trop loin de leur opération sont redatées, puis leur écriture
+	// recalculée si elles sont traitées ; les autres factures du dossier ne sont pas touchées.
+	@Test
+	void recaleLesFacturesDuJeu() {
+		when(factures.existsByDossierIdAndNomFichierStartingWith(42L, PlanDemo.PREFIXE_FICHIER)).thenReturn(true);
+		Facture edf = factureEnBase(1, "demo-edf-1.pdf", "EDF", "186.40", 40, Facture.Statut.TRAITEE);
+		Facture metro = factureEnBase(2, "demo-met-1.pdf", "Metro", "412.18", 40, Facture.Statut.RECUE);
+		Facture scan = factureEnBase(3, "facture-scan.png", "EDF", "174.25", 90, Facture.Statut.RECUE);
+		when(factures.findByDossierId(42L)).thenReturn(List.of(edf, metro, scan));
+		when(transactions.transactions(dossier)).thenReturn(List.of(prelevement("bouchon-1", 2, "EDF", "186.40"),
+				prelevement("bouchon-2", 10, "Metro", "412.18"), prelevement("bouchon-3", 33, "EDF", "174.25")));
+		when(corrections.enregistrer(eq(lucie), eq(42L), anyLong(), any()))
+				.thenReturn(new ResultatCorrection(ResultatCorrection.Issue.ENREGISTREE, null, null));
+		when(corrections.regenerer(lucie, 42L, 1L))
+				.thenReturn(new ResultatCorrection(ResultatCorrection.Issue.REGENEREE, null, null));
+
+		assertEquals(0, service(NOM).remplir());
+
+		ArgumentCaptor<InformationsFacture> redatee = ArgumentCaptor.forClass(InformationsFacture.class);
+		verify(corrections).enregistrer(eq(lucie), eq(42L), eq(1L), redatee.capture());
+		assertEquals(AUJOURDHUI.minusDays(7), redatee.getValue().dateEmission());
+		verify(corrections).enregistrer(eq(lucie), eq(42L), eq(2L), any());
+		verify(corrections, never()).enregistrer(eq(lucie), eq(42L), eq(3L), any());
+		verify(corrections).regenerer(lucie, 42L, 1L);
+		verify(corrections, never()).regenerer(lucie, 42L, 2L);
+		verify(factures, never()).save(any());
 	}
 
 	// Créateur sans accès au dossier : un collaborateur du cabinet qui y a accès ; personne : rien n'est ajouté.

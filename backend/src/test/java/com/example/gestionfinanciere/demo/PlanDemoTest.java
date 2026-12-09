@@ -77,15 +77,15 @@ class PlanDemoTest {
 		assertTrue(PlanDemo.demande(remboursementEdf).isEmpty());
 	}
 
-	// Facture d'achat : 12 jours avant le prélèvement, numéro EDF-aammjj ; de vente : numéro du libellé.
+	// Facture d'achat : 5 jours avant le prélèvement, numéro EDF-aammjj ; de vente : numéro du libellé.
 	@Test
 	void facturesDesTransactions() {
 		Transaction edf = transaction("bouchon-1", 2, "PRLV SEPA EDF", "EDF", "186.40", Transaction.Sens.SORTIE);
 		PlanDemo.FactureDemo achat = PlanDemo.facture(edf).orElseThrow();
 		assertEquals(Facture.Sens.ACHAT, achat.sens());
 		assertEquals("demo-edf-261207.pdf", achat.fichier());
-		assertEquals(LocalDate.of(2026, 11, 25), achat.date());
-		assertEquals(new InformationsFacture("FOURNISSEUR", "EDF", "EDF-261207", LocalDate.of(2026, 11, 25),
+		assertEquals(LocalDate.of(2026, 12, 2), achat.date());
+		assertEquals(new InformationsFacture("FOURNISSEUR", "EDF", "EDF-261207", LocalDate.of(2026, 12, 2),
 				new BigDecimal("155.33"), new BigDecimal("31.07"), new BigDecimal("20"), new BigDecimal("186.40"), "606"),
 				achat.informations());
 
@@ -141,6 +141,35 @@ class PlanDemoTest {
 		assertEquals(0.55, lue.confiances().get(ChampFacture.MONTANT_TVA));
 		assertEquals(0.97, lue.confiances().get(ChampFacture.NOM_TIERS));
 		assertEquals(aVerifier.informations().montantTtc(), lue.montantTtc());
+	}
+
+	// Le bouchon a glissé : factures redatées 5 jours avant leur opération, appariées dans l'ordre des dates
+	// pour un même tiers et un même montant ; écart encore faible, facture sans opération ou incomplète : rien.
+	@Test
+	void recalages() {
+		Transaction loyerOctobre = transaction("bouchon-1", 47, "VIR Loyer", "SCI Les Halles", "1450.00",
+				Transaction.Sens.SORTIE);
+		Transaction loyerNovembre = transaction("bouchon-2", 17, "VIR Loyer", "SCI Les Halles", "1450.00",
+				Transaction.Sens.SORTIE);
+		Transaction fournil = transaction("bouchon-3", 5, "VIR Restaurant Le Fournil - Facture 0042",
+				"Restaurant Le Fournil", "640.00", Transaction.Sens.ENTREE);
+		Transaction urssaf = transaction("bouchon-4", 19, "PRLV SEPA URSSAF", "URSSAF", "892.00",
+				Transaction.Sens.SORTIE);
+		List<PlanDemo.FactureExistante> factures = List.of(
+				new PlanDemo.FactureExistante(1L, Facture.Sens.ACHAT, "SCI Les Halles", new BigDecimal("1450"),
+						AUJOURDHUI.minusDays(70)),
+				new PlanDemo.FactureExistante(2L, Facture.Sens.ACHAT, "SCI Les Halles", new BigDecimal("1450.00"),
+						AUJOURDHUI.minusDays(20)),
+				new PlanDemo.FactureExistante(3L, Facture.Sens.VENTE, "Restaurant Le Fournil",
+						new BigDecimal("640.00"), AUJOURDHUI.minusDays(30)),
+				new PlanDemo.FactureExistante(4L, Facture.Sens.ACHAT, "Moulins Bertrand", new BigDecimal("2450.00"),
+						AUJOURDHUI.minusDays(60)),
+				new PlanDemo.FactureExistante(5L, Facture.Sens.ACHAT, null, null, null));
+
+		java.util.Map<Long, LocalDate> dates = PlanDemo.recalages(factures,
+				List.of(loyerNovembre, fournil, urssaf, loyerOctobre));
+
+		assertEquals(java.util.Map.of(1L, AUJOURDHUI.minusDays(52), 3L, AUJOURDHUI.minusDays(10)), dates);
 	}
 
 	private static String nom(PlanDemo.FactureDemo facture) {
