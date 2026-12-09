@@ -13,6 +13,7 @@ public final class Libelles {
 
 	// Actions des écrans : « VERBE route déclarée » (jamais les valeurs de l'adresse).
 	static final Map<String, String> ACTIONS = Map.ofEntries(
+			Map.entry("GET /", "Vérifier que le service répond"),
 			Map.entry("POST /auth/activation", "Activer son compte"),
 			Map.entry("POST /auth/activation/verifier", "Vérifier le lien d'activation"),
 			Map.entry("POST /auth/connexion", "Se connecter"),

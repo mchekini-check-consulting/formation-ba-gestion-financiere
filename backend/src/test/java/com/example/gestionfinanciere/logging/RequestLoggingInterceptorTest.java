@@ -76,4 +76,27 @@ class RequestLoggingInterceptorTest {
 		assertEquals(Level.ERROR, appender.list.get(2).getLevel()); // panne
 	}
 
+	// Vérification de la plateforme (« / ») : détail en debug si elle répond, visible si elle échoue.
+	@Test
+	void surveillanceEnDebug() {
+		appender.start();
+		logger.addAppender(appender);
+		logger.setLevel(Level.DEBUG);
+		try {
+			for (int status : new int[] { 200, 503 }) {
+				MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+				request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/");
+				MockHttpServletResponse response = new MockHttpServletResponse();
+				response.setStatus(status);
+				interceptor.afterCompletion(request, response, new Object(), null);
+			}
+		} finally {
+			logger.setLevel(null);
+		}
+
+		assertEquals(Level.DEBUG, appender.list.get(0).getLevel());
+		assertTrue(appender.list.get(0).getFormattedMessage().startsWith("Action « Vérifier que le service répond »"));
+		assertEquals(Level.ERROR, appender.list.get(1).getLevel());
+	}
+
 }

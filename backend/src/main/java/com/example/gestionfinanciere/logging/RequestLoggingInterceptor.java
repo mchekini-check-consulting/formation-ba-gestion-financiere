@@ -15,6 +15,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class RequestLoggingInterceptor implements HandlerInterceptor {
 
 	private static final Logger log = LoggerFactory.getLogger(RequestLoggingInterceptor.class);
+	// Route appelée par la plateforme pour vérifier que le backend répond.
+	static final String SURVEILLANCE = "/";
 	private static final String START_ATTRIBUTE = RequestLoggingInterceptor.class.getName() + ".start";
 
 	@Override
@@ -47,6 +49,9 @@ public class RequestLoggingInterceptor implements HandlerInterceptor {
 			String message = Libelles.requete(request.getMethod(), route, status, durationMs);
 			if (status >= 500) {
 				log.error(message);
+			} else if (status < 400 && SURVEILLANCE.equals(route)) {
+				// Appel de surveillance de la plateforme, toutes les quelques secondes : détail (dev seulement).
+				log.debug(message);
 			} else if (status >= 400) {
 				log.warn(message);
 			} else {
