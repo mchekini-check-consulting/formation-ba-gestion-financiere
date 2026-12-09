@@ -2,6 +2,7 @@ package com.example.gestionfinanciere.logging;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.Map;
 
@@ -20,7 +21,7 @@ class JsonLogLayoutTest {
 
 	private final JsonLogLayout layout = new JsonLogLayout();
 	private final ObjectMapper mapper = new ObjectMapper();
-	private final Logger logger = (Logger) LoggerFactory.getLogger("json-log-layout-test");
+	private final Logger logger = (Logger) LoggerFactory.getLogger(JsonLogLayoutTest.class);
 	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
 
 	@AfterEach
@@ -45,6 +46,28 @@ class JsonLogLayoutTest {
 		assertEquals("message de test", json.get("msg"));
 		assertEquals("service", json.get("layer"));
 		assertNotNull(json.get("time"));
+	}
+
+	// Ligne d'une bibliothèque (ex. requête SQL de Hibernate) écrite pendant une action : sans couche,
+	// donc hors du dashboard « Logs métier ».
+	@Test
+	void ligneDUneBibliothequeSansCouche() throws Exception {
+		Logger hibernate = (Logger) LoggerFactory.getLogger("org.hibernate.SQL");
+		hibernate.addAppender(appender);
+		appender.start();
+		try {
+			MDC.put("layer", "service");
+			hibernate.info("select c1_0.id from compte c1_0 where c1_0.id=?");
+
+			Map<String, Object> json = mapper.readValue(layout.doLayout(appender.list.get(0)),
+					new TypeReference<>() {
+					});
+
+			assertNull(json.get("layer"));
+			assertEquals("org.hibernate.SQL", json.get("logger"));
+		} finally {
+			hibernate.detachAppender(appender);
+		}
 	}
 
 	@Test
