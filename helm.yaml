@@ -45,6 +45,10 @@ applications:
       # sans connexion à un vrai compte. Jamais en preprod/prod.
       - key: POINTEO_BOUCHON_BANCAIRE
         value: {dev: "true", qualif: "true", preprod: "false", prod: "false"}
+      # Jeu de démonstration : ce dossier reçoit une fois factures, paiements et rapprochements au
+      # démarrage du backend (demo/JeuDemoService). dev seulement ; vide = rien n'est fait.
+      - key: POINTEO_JEU_DEMO_DOSSIER
+        value: {dev: "Boulangerie Fleurs Julie", qualif: "", preprod: "", prod: ""}
       # Contrat d'interface des API (Swagger) : .../backend/swagger-ui.html. Jamais en preprod/prod.
       - key: POINTEO_SWAGGER
         value: {dev: "true", qualif: "true", preprod: "false", prod: "false"}

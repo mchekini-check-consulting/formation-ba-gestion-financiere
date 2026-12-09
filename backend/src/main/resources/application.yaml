@@ -62,6 +62,11 @@ pointeo:
   # Désactivé par défaut. Activé en local par ./mvnw spring-boot:run (pom.xml) et en dev/qualif par
   # POINTEO_BOUCHON_BANCAIRE (helm.yaml). Jamais en preprod/prod.
   bouchon-bancaire: ${POINTEO_BOUCHON_BANCAIRE:false}
+  # Jeu de démonstration (demo/JeuDemoService) : au démarrage, les dossiers de cette raison sociale reçoivent
+  # une seule fois factures, opérations validées et rapprochements. Vide par défaut (rien n'est fait) ;
+  # rempli en dev seulement par POINTEO_JEU_DEMO_DOSSIER (helm.yaml). Jamais en preprod/prod.
+  jeu-demo:
+    dossier: ${POINTEO_JEU_DEMO_DOSSIER:}
   # Événements de facture sur Kafka (facture/EvenementsFactureKafka) : « facture traitée » à chaque
   # validation (US-55). Sans KAFKA_BOOTSTRAP_SERVERS (poste local, tests) : rien n'est envoyé.
   # En dev/qualif : Kafka de la plateforme (helm.yaml). Topic créé au premier envoi.
