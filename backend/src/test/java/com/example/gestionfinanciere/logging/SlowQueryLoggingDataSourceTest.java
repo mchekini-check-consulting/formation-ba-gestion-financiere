@@ -80,7 +80,10 @@ class SlowQueryLoggingDataSourceTest {
 		ILoggingEvent event = appender.list.get(0);
 		assertEquals("db", event.getMDCPropertyMap().get("layer"));
 		assertEquals(SQL, event.getMDCPropertyMap().get("sql"));
-		assertTrue(event.getMDCPropertyMap().get("err").contains("boom"));
+		// Type d'erreur seulement : jamais le message brut (valeurs SQL possibles).
+		assertEquals("SQLException", event.getMDCPropertyMap().get("err"));
+		assertEquals("Accès à la base en erreur (" + event.getMDCPropertyMap().get("durationMs") + " ms)",
+				event.getFormattedMessage());
 	}
 
 	@Test

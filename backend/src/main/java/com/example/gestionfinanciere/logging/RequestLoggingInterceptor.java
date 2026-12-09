@@ -15,7 +15,6 @@ import jakarta.servlet.http.HttpServletResponse;
 public class RequestLoggingInterceptor implements HandlerInterceptor {
 
 	private static final Logger log = LoggerFactory.getLogger(RequestLoggingInterceptor.class);
-	private static final String MESSAGE = "http request handled";
 	private static final String START_ATTRIBUTE = RequestLoggingInterceptor.class.getName() + ".start";
 
 	@Override
@@ -37,6 +36,7 @@ public class RequestLoggingInterceptor implements HandlerInterceptor {
 		MdcContext ctx = MdcContext.open()
 				.with("layer", "controller")
 				.with("method", request.getMethod())
+				.with("action", Libelles.action(request.getMethod(), route))
 				.with("route", route)
 				.with("status", String.valueOf(response.getStatus()))
 				.with("durationMs", String.valueOf(durationMs));
@@ -44,12 +44,13 @@ public class RequestLoggingInterceptor implements HandlerInterceptor {
 			// Niveau selon le code HTTP : demande refusée (4xx, ex. non connecté, accès interdit) en warn,
 			// panne (5xx) en error, sinon info
 			int status = response.getStatus();
+			String message = Libelles.requete(request.getMethod(), route, status, durationMs);
 			if (status >= 500) {
-				log.error(MESSAGE);
+				log.error(message);
 			} else if (status >= 400) {
-				log.warn(MESSAGE);
+				log.warn(message);
 			} else {
-				log.info(MESSAGE);
+				log.info(message);
 			}
 		} finally {
 			ctx.close();

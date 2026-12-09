@@ -18,16 +18,17 @@ public class ServiceLoggingAspect {
 	@Around("@within(Loggable) && execution(public * *(..))")
 	public Object logServiceCall(ProceedingJoinPoint joinPoint) throws Throwable {
 		String method = joinPoint.getSignature().toShortString();
+		// « FactureService.importer(..) » -> « FactureService.importer ».
+		String regle = method.replace("(..)", "").replace("()", "");
 		MdcContext ctx = MdcContext.open().with("layer", "service").with("method", method);
 		try {
 			long start = System.nanoTime();
-			log.debug("service call started");
 			try {
 				Object result = joinPoint.proceed();
-				logCompletion(start, null);
+				logCompletion(regle, start, null);
 				return result;
 			} catch (Throwable ex) {
-				logCompletion(start, ex);
+				logCompletion(regle, start, ex);
 				throw ex;
 			}
 		} finally {
@@ -35,14 +36,17 @@ public class ServiceLoggingAspect {
 		}
 	}
 
-	private void logCompletion(long startNanos, Throwable error) {
+	// Journal d'activité : la réussite d'une règle est un détail (debug, visible en dev seulement), l'action
+	// et son événement métier disent déjà ce qui s'est passé ; un échec reste visible (warn).
+	private void logCompletion(String regle, long startNanos, Throwable error) {
 		String durationMs = String.valueOf(Duration.ofNanos(System.nanoTime() - startNanos).toMillis());
 		MdcContext ctx = MdcContext.open().with("durationMs", durationMs);
 		try {
 			if (error == null) {
-				log.info("service call completed");
+				log.debug(Libelles.regle(regle, true, durationMs));
 			} else {
-				log.warn("service call failed");
+				ctx.with("error", error.getClass().getSimpleName());
+				log.warn(Libelles.regle(regle, false, durationMs));
 			}
 		} finally {
 			ctx.close();
