@@ -98,3 +98,13 @@ jobs:
       - uses: mchekini-check-consulting/formation-ba-gitops/ci-template/e2e-test@main
         with:
           component: ${{ matrix.component }}
+      # Rapport Playwright (vert/rouge, durées, traces des échecs), même si des tests échouent :
+      # « Artifacts » en bas de la page du run GitHub, à ouvrir avec npx playwright show-report.
+      # Composant sans tests de bout en bout (pas de rapport) : rien n'est envoyé.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-e2e-${{ matrix.component }}
+          path: ${{ matrix.component }}/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
