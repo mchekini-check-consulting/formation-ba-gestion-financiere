@@ -53,7 +53,8 @@ class EvenementMetierTest {
 		ILoggingEvent event = dernier();
 		Map<String, String> mdc = event.getMDCPropertyMap();
 		assertEquals(Level.INFO, event.getLevel());
-		assertEquals("inscription.code_verifie : cabinet_cree", event.getFormattedMessage());
+		// Phrase lisible : événement hors catalogue et résultat remis en français.
+		assertEquals("inscription code verifie : cabinet créé", event.getFormattedMessage());
 		assertEquals("service", mdc.get("layer"));
 		assertEquals("inscription.code_verifie", mdc.get("event"));
 		assertEquals("cabinet_cree", mdc.get("outcome"));

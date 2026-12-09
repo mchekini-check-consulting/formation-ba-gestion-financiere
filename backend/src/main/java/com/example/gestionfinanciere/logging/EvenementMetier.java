@@ -92,7 +92,7 @@ public final class EvenementMetier {
 		MdcContext ctx = MdcContext.open().with("layer", couche).with("event", event).with("outcome", outcome);
 		champs.forEach(ctx::with);
 		try {
-			log.atLevel(niveau).log(event + " : " + outcome);
+			log.atLevel(niveau).log(Libelles.evenement(event, outcome));
 		} finally {
 			ctx.close();
 		}

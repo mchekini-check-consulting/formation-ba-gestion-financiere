@@ -142,7 +142,7 @@ class LectureFactureServiceTest {
 		assertEquals(1, logs.size());
 		assertEquals(Level.INFO, logs.get(0).getLevel());
 		String log = logs.get(0).getFormattedMessage() + JournalCapture.champs(logs.get(0));
-		assertTrue(log.contains("facture.lecture"));
+		assertTrue(log.contains("Lecture automatique d'une facture"));
 		assertFalse(log.contains("EDF") || log.contains("186") || log.contains("F-2026"));
 
 		// Page de la facture : valeurs, libellé du compte, champs à vérifier.

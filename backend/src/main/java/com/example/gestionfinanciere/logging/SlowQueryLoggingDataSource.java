@@ -125,10 +125,11 @@ public class SlowQueryLoggingDataSource extends DelegatingDataSource {
 			ctx.with("sql", sql);
 		}
 		if (error != null) {
-			ctx.with("err", error.getClass().getSimpleName() + ": " + error.getMessage());
+			// Type d'erreur seulement : le message brut peut contenir des valeurs SQL (données personnelles).
+			ctx.with("err", error.getClass().getSimpleName());
 		}
 		try (ctx) {
-			log.warn(error != null ? "db query failed" : "slow db query");
+			log.warn((error != null ? "Accès à la base en erreur" : "Accès lent à la base") + " (" + durationMs + " ms)");
 		}
 	}
 
