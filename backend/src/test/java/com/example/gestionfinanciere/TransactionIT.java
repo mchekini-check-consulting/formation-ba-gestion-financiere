@@ -346,6 +346,17 @@ class TransactionIT {
 				select sum(l.credit) - sum(l.debit) from ligne_ecriture l join ecriture e on e.id = l.ecriture_id
 				where e.dossier_id = ? and l.numero_compte = '401'""", java.math.BigDecimal.class, dossier))
 				.isEqualByComparingTo("2636.40");
+
+		// Le bouchon a glissé : une facture du jeu trop loin de son opération est redatée au démarrage suivant.
+		String loyers = "select date_emission from facture where dossier_id = ? and nom_tiers = 'SCI Les Halles'"
+				+ " order by date_emission";
+		java.util.List<java.time.LocalDate> avant = jdbc.queryForList(loyers, java.time.LocalDate.class, dossier);
+		jdbc.update("""
+				update facture set date_emission = date_emission - 40 where id = (
+				select min(id) from facture where dossier_id = ? and nom_tiers = 'SCI Les Halles')""", dossier);
+		assertThat(jdbc.queryForList(loyers, java.time.LocalDate.class, dossier)).isNotEqualTo(avant);
+		assertThat(jeu.remplir()).isZero();
+		assertThat(jdbc.queryForList(loyers, java.time.LocalDate.class, dossier)).isEqualTo(avant);
 	}
 
 }

@@ -7,7 +7,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,7 @@ import com.example.gestionfinanciere.facture.CorrectionFactureService;
 import com.example.gestionfinanciere.facture.Facture;
 import com.example.gestionfinanciere.facture.FactureRepository;
 import com.example.gestionfinanciere.facture.FactureService;
+import com.example.gestionfinanciere.facture.InformationsFacture;
 import com.example.gestionfinanciere.facture.LectureFactureService;
 import com.example.gestionfinanciere.facture.ResultatCorrection;
 import com.example.gestionfinanciere.facture.ResultatStatut;
@@ -107,10 +110,12 @@ public class JeuDemoService {
 		int remplis = 0;
 		for (Dossier dossier : dossiers.findByRaisonSocialeIgnoreCase(raisonSociale)) {
 			Optional<Compte> auteur = auteur(dossier);
-			if (factures.existsByDossierIdAndNomFichierStartingWith(dossier.getId(), PlanDemo.PREFIXE_FICHIER)) {
-				EvenementMetier.de(EVENEMENT, "deja_rempli").avec(CHAMP_DOSSIER, dossier.getId()).info();
-			} else if (auteur.isEmpty()) {
+			if (auteur.isEmpty()) {
 				EvenementMetier.de(EVENEMENT, "sans_collaborateur").avec(CHAMP_DOSSIER, dossier.getId()).warn();
+			} else if (factures.existsByDossierIdAndNomFichierStartingWith(dossier.getId(), PlanDemo.PREFIXE_FICHIER)) {
+				int recalees = recaler(dossier, auteur.get());
+				EvenementMetier.de(EVENEMENT, "deja_rempli").avec(CHAMP_DOSSIER, dossier.getId())
+						.avec("facturesRecalees", recalees).info();
 			} else {
 				remplir(dossier, auteur.get());
 				remplis++;
@@ -139,6 +144,36 @@ public class JeuDemoService {
 		EvenementMetier.de(EVENEMENT, "rempli").avec(CHAMP_DOSSIER, dossier.getId())
 				.avec("factures", facturesAjoutees).avec("operations", operations)
 				.avec("moisRapproches", moisRapproches).info();
+	}
+
+	/**
+	 * Factures du jeu redatées près de leur opération bancaire (PlanDemo.recalages), pour que le
+	 * rapprochement (US-25) les propose ; écriture recalculée (US-56 RG5). Vos autres factures ne sont pas
+	 * touchées. Renvoie le nombre de factures redatées.
+	 */
+	int recaler(Dossier dossier, Compte auteur) {
+		Map<Long, Facture> demos = factures.findByDossierId(dossier.getId()).stream()
+				.filter(f -> f.getNomFichier().startsWith(PlanDemo.PREFIXE_FICHIER))
+				.collect(Collectors.toMap(Facture::getId, f -> f));
+		Map<Long, LocalDate> dates = PlanDemo.recalages(demos.values().stream()
+				.map(f -> new PlanDemo.FactureExistante(f.getId(), f.getSens(), f.getNomTiers(), f.getMontantTtc(),
+						f.getDateEmission()))
+				.toList(), transactions.transactions(dossier));
+		int recalees = 0;
+		for (Map.Entry<Long, LocalDate> date : dates.entrySet()) {
+			Facture f = demos.get(date.getKey());
+			InformationsFacture redatee = new InformationsFacture(f.getTypeTiers(), f.getNomTiers(),
+					f.getNumeroFacture(), date.getValue(), f.getMontantHt(), f.getMontantTva(), f.getTauxTva(),
+					f.getMontantTtc(), f.getCompteContrepartie());
+			boolean traitee = f.getStatut() == Facture.Statut.TRAITEE;
+			if (corrections.enregistrer(auteur, dossier.getId(), f.getId(), redatee)
+					.issue() == ResultatCorrection.Issue.ENREGISTREE
+					&& (!traitee || corrections.regenerer(auteur, dossier.getId(), f.getId())
+							.issue() == ResultatCorrection.Issue.REGENEREE)) {
+				recalees++;
+			}
+		}
+		return recalees;
 	}
 
 	// Facture importée, lue, puis menée à son statut ; vrai si tout est passé.
