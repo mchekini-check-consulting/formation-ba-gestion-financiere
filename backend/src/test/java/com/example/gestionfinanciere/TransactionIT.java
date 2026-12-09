@@ -299,4 +299,53 @@ class TransactionIT {
 				"\"soldeCrediteur\":640.00");
 	}
 
+	@Autowired
+	private org.springframework.context.ApplicationContext contexte;
+
+	// Jeu de démonstration (dev) : le dossier nommé reçoit factures, paiements et rapprochements, une seule
+	// fois, par les vrais services (écritures équilibrées, comptes du plan).
+	@Test
+	void jeuDemo() {
+		String[] jeanEtDossier = jeanEtSaBoulangerie(cabinets, comptes, dossiers, sessions);
+		Long dossier = Long.valueOf(jeanEtDossier[1]);
+		String nom = "Boulangerie Fleurs Julie " + dossier;
+		jdbc.update("update dossier set raison_sociale = ? where id = ?", nom, dossier);
+		jdbc.update("""
+				insert into compte_comptable (dossier_id, numero, libelle, sous_compte, actif, cree_le)
+				select ?, numero, libelle, false, true, now() from plan_comptable_general""", dossier);
+		com.example.gestionfinanciere.demo.JeuDemoService jeu = new com.example.gestionfinanciere.demo.JeuDemoService(
+				nom.toUpperCase(java.util.Locale.ROOT), dossiers,
+				contexte.getBean(com.example.gestionfinanciere.facture.FactureRepository.class),
+				contexte.getBean(com.example.gestionfinanciere.facture.LectureFactureService.class),
+				contexte.getBean(com.example.gestionfinanciere.facture.CorrectionFactureService.class),
+				contexte.getBean(com.example.gestionfinanciere.facture.FactureService.class),
+				contexte.getBean(com.example.gestionfinanciere.banque.TransactionService.class),
+				contexte.getBean(com.example.gestionfinanciere.banque.ValidationOperationService.class),
+				contexte.getBean(com.example.gestionfinanciere.ecriture.RapprochementBancaireService.class),
+				contexte.getBean(java.time.Clock.class));
+
+		assertThat(jeu.remplir()).isEqualTo(1);
+		assertThat(jeu.remplir()).isZero();
+
+		String compter = "select count(*) from facture where dossier_id = ? and nom_fichier like 'demo-%'";
+		assertThat(jdbc.queryForObject(compter, Integer.class, dossier)).isEqualTo(29);
+		assertThat(jdbc.queryForObject(compter + " and statut = 'TRAITEE'", Integer.class, dossier)).isEqualTo(24);
+		assertThat(jdbc.queryForObject(compter + " and statut = 'A_COMPLETER'", Integer.class, dossier)).isEqualTo(1);
+		assertThat(jdbc.queryForObject(compter + " and lecture_statut = 'ECHOUEE'", Integer.class, dossier)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("select count(*) from operation_validee where dossier_id = ?", Integer.class,
+				dossier)).isEqualTo(32);
+		assertThat(jdbc.queryForObject("select count(*) from ecriture where dossier_id = ?", Integer.class, dossier))
+				.isEqualTo(56);
+		assertThat(jdbc.queryForObject("""
+				select count(*) from rapprochement_bancaire where dossier_id = ? and rapproche_le is not null""",
+				Integer.class, dossier)).isPositive();
+		assertThat(jdbc.queryForObject("select count(*) from pointage_bancaire where dossier_id = ? and not pointee",
+				Integer.class, dossier)).isEqualTo(1);
+		// US-59 CA1 : Moulins Bertrand non payé ; US-60 CA1 : Mairie de Lyon non encaissée.
+		assertThat(jdbc.queryForObject("""
+				select sum(l.credit) - sum(l.debit) from ligne_ecriture l join ecriture e on e.id = l.ecriture_id
+				where e.dossier_id = ? and l.numero_compte = '401'""", java.math.BigDecimal.class, dossier))
+				.isEqualByComparingTo("2636.40");
+	}
+
 }

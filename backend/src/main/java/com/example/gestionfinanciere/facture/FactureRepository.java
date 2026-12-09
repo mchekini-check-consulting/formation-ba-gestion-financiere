@@ -13,6 +13,9 @@ public interface FactureRepository extends JpaRepository<Facture, Long> {
 	// US-25 : factures du dossier (achats et ventes), candidates au rapprochement bancaire.
 	List<Facture> findByDossierId(Long dossierId);
 
+	// Jeu de démonstration (demo/JeuDemoService) : le dossier l'a-t-il déjà reçu (fichiers « demo-… ») ?
+	boolean existsByDossierIdAndNomFichierStartingWith(Long dossierId, String prefixe);
+
 	// US-13 : une facture n'est lue qu'à travers son dossier (droits du dossier, US-11 RG3).
 	Optional<Facture> findByIdAndDossierId(Long id, Long dossierId);
 

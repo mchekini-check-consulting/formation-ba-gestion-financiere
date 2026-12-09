@@ -1,0 +1,179 @@
+package com.example.gestionfinanciere.demo;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.example.gestionfinanciere.banque.DemandeValidation;
+import com.example.gestionfinanciere.banque.ResultatValidation;
+import com.example.gestionfinanciere.banque.Transaction;
+import com.example.gestionfinanciere.banque.TransactionService;
+import com.example.gestionfinanciere.banque.ValidationOperationService;
+import com.example.gestionfinanciere.compte.Compte;
+import com.example.gestionfinanciere.dossier.Dossier;
+import com.example.gestionfinanciere.dossier.DossierRepository;
+import com.example.gestionfinanciere.ecriture.JournalEcritures;
+import com.example.gestionfinanciere.ecriture.RapprochementBancaireService;
+import com.example.gestionfinanciere.ecriture.ResultatRapprochementBancaire;
+import com.example.gestionfinanciere.ecriture.VueRapprochementBancaire;
+import com.example.gestionfinanciere.facture.CorrectionFactureService;
+import com.example.gestionfinanciere.facture.Facture;
+import com.example.gestionfinanciere.facture.FactureRepository;
+import com.example.gestionfinanciere.facture.FactureService;
+import com.example.gestionfinanciere.facture.InformationsFacture;
+import com.example.gestionfinanciere.facture.LectureFactureService;
+import com.example.gestionfinanciere.facture.ResultatCorrection;
+import com.example.gestionfinanciere.facture.ResultatStatut;
+
+class JeuDemoServiceTest {
+
+	private static final String NOM = "Boulangerie Fleurs Julie";
+	private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 12, 9);
+
+	private final DossierRepository dossiers = mock(DossierRepository.class);
+	private final FactureRepository factures = mock(FactureRepository.class);
+	private final LectureFactureService lectures = mock(LectureFactureService.class);
+	private final CorrectionFactureService corrections = mock(CorrectionFactureService.class);
+	private final FactureService statuts = mock(FactureService.class);
+	private final TransactionService transactions = mock(TransactionService.class);
+	private final ValidationOperationService validations = mock(ValidationOperationService.class);
+	private final RapprochementBancaireService rapprochements = mock(RapprochementBancaireService.class);
+	private final Compte lucie = mock(Compte.class);
+	private final Dossier dossier = mock(Dossier.class);
+
+	private JeuDemoService service(String nom) {
+		return new JeuDemoService(nom, dossiers, factures, lectures, corrections, statuts, transactions, validations,
+				rapprochements, Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC));
+	}
+
+	private static VueRapprochementBancaire vue(String mois, List<VueRapprochementBancaire.Ligne> lignes) {
+		List<JournalEcritures.Periode> disponibles = List.of(new JournalEcritures.Periode("2026-12", "Décembre 2026"),
+				new JournalEcritures.Periode("2026-10", "Octobre 2026"),
+				new JournalEcritures.Periode("2026-11", "Novembre 2026"));
+		return new VueRapprochementBancaire(mois, disponibles, null, new BigDecimal("1234.50"), null, lignes, 0, 0, null,
+				null, false);
+	}
+
+	private static VueRapprochementBancaire.Ligne ligne(long id, String debit) {
+		return new VueRapprochementBancaire.Ligne(id, AUJOURDHUI, "REMISE CHEQUES", new BigDecimal(debit),
+				BigDecimal.ZERO, true);
+	}
+
+	@BeforeEach
+	void dossierFleursJulie() {
+		when(dossier.getId()).thenReturn(42L);
+		when(dossier.getCreePar()).thenReturn(lucie);
+		when(dossiers.findByRaisonSocialeIgnoreCase(NOM)).thenReturn(List.of(dossier));
+		Facture enregistree = mock(Facture.class);
+		when(enregistree.getId()).thenReturn(7L);
+		when(factures.save(any(Facture.class))).thenReturn(enregistree);
+		when(corrections.valider(eq(lucie), eq(42L), eq(7L), any(InformationsFacture.class)))
+				.thenReturn(new ResultatCorrection(ResultatCorrection.Issue.VALIDEE, null, null));
+		when(statuts.changerStatut(eq(lucie), eq(42L), eq(7L), any(), any()))
+				.thenReturn(new ResultatStatut(ResultatStatut.Issue.CHANGE, null));
+		when(validations.valider(eq(lucie), eq(42L), anyString(), any(DemandeValidation.class)))
+				.thenReturn(new ResultatValidation(ResultatValidation.Issue.VALIDEE, null, null));
+	}
+
+	// Rien de configuré (preprod, prod, tests) : rien n'est fait.
+	@Test
+	void sansDossierConfigure() {
+		assertEquals(0, service("  ").remplir());
+		assertEquals(0, service(null).remplir());
+		verifyNoInteractions(dossiers, factures, validations);
+	}
+
+	// Une seule fois : un dossier qui a déjà des fichiers « demo-… » n'est pas rempli à nouveau.
+	@Test
+	void dejaRempli() {
+		when(factures.existsByDossierIdAndNomFichierStartingWith(42L, PlanDemo.PREFIXE_FICHIER)).thenReturn(true);
+
+		assertEquals(0, service(" " + NOM + " ").remplir());
+
+		verify(factures, never()).save(any());
+		verifyNoInteractions(validations, rapprochements);
+	}
+
+	// Factures importées, lues puis menées à leur statut ; paiements validés ; mois anciens rapprochés et une
+	// entrée d'argent du dernier mois laissée non pointée.
+	@Test
+	void remplit() {
+		Transaction ancien = new Transaction("bouchon-1", AUJOURDHUI.minusDays(33), "PRLV SEPA EDF", "EDF",
+				new BigDecimal("174.25"), Transaction.Sens.SORTIE, Transaction.Source.BOUCHON);
+		Transaction recent = new Transaction("bouchon-2", AUJOURDHUI.minusDays(2), "PRLV SEPA EDF", "EDF",
+				new BigDecimal("186.40"), Transaction.Sens.SORTIE, Transaction.Source.BOUCHON);
+		when(transactions.transactions(dossier)).thenReturn(List.of(ancien, recent));
+		VueRapprochementBancaire novembre = vue("2026-11", List.of());
+		when(rapprochements.consulter(lucie, 42L, null)).thenReturn(Optional.of(novembre));
+		when(rapprochements.consulter(lucie, 42L, "2026-10")).thenReturn(Optional.of(vue("2026-10", List.of())));
+		when(rapprochements.consulter(lucie, 42L, "2026-12"))
+				.thenReturn(Optional.of(vue("2026-12", List.of(ligne(5, "0"), ligne(6, "385.00")))));
+		when(rapprochements.marquer(lucie, 42L, "2026-10", "1234.50"))
+				.thenReturn(new ResultatRapprochementBancaire(ResultatRapprochementBancaire.Statut.OK, novembre, null));
+
+		assertEquals(1, service(NOM).remplir());
+
+		int hors = PlanDemo.autres(AUJOURDHUI).size();
+		verify(factures, times(2 + hors)).save(any(Facture.class));
+		verify(lectures, times(2 + hors)).enregistrer(eq(7L), any(), any());
+		verify(corrections, times(4)).valider(eq(lucie), eq(42L), eq(7L), any());
+		verify(statuts).changerStatut(lucie, 42L, 7L, Facture.Statut.EN_COURS, null);
+		verify(statuts).changerStatut(eq(lucie), eq(42L), eq(7L), eq(Facture.Statut.A_COMPLETER), anyString());
+		verify(validations).valider(lucie, 42L, "bouchon-1", new DemandeValidation("ACHAT", "401", BigDecimal.ZERO));
+		verify(validations, never()).valider(any(), anyLong(), eq("bouchon-2"), any());
+		verify(rapprochements).marquer(lucie, 42L, "2026-10", "1234.50");
+		verify(rapprochements, never()).marquer(eq(lucie), eq(42L), eq("2026-11"), anyString());
+		verify(rapprochements).pointer(lucie, 42L, "2026-12", 6L, false);
+	}
+
+	// Étapes refusées (dossier sans écriture, mois déjà rapproché) : simplement passées.
+	@Test
+	void etapesRefusees() {
+		when(transactions.transactions(dossier)).thenReturn(List.of());
+		when(rapprochements.consulter(lucie, 42L, null)).thenReturn(Optional.empty());
+		when(corrections.valider(any(), anyLong(), anyLong(), any()))
+				.thenReturn(new ResultatCorrection(ResultatCorrection.Issue.INVALIDE, "refus", null));
+
+		assertEquals(1, service(NOM).remplir());
+		verify(rapprochements, never()).marquer(any(), anyLong(), anyString(), anyString());
+
+		when(rapprochements.consulter(lucie, 42L, null)).thenReturn(Optional.of(vue("2026-11", List.of())));
+		when(rapprochements.consulter(lucie, 42L, "2026-10")).thenReturn(Optional.empty());
+		when(rapprochements.consulter(lucie, 42L, "2026-12")).thenReturn(Optional.empty());
+		assertEquals(0, service(NOM).rapprocher(42L, lucie));
+		verify(rapprochements, never()).pointer(any(), anyLong(), anyString(), anyLong(), eq(false));
+	}
+
+	// Une erreur au démarrage ne bloque jamais l'application.
+	@Test
+	void erreurAuDemarrage() {
+		when(dossiers.findByRaisonSocialeIgnoreCase(NOM)).thenThrow(new IllegalStateException("base indisponible"));
+		assertDoesNotThrow(() -> service(NOM).auDemarrage());
+
+		org.mockito.Mockito.doReturn(List.of()).when(dossiers).findByRaisonSocialeIgnoreCase(NOM);
+		assertDoesNotThrow(() -> service(NOM).auDemarrage());
+		verify(rapprochements, never()).consulter(any(), anyLong(), isNull());
+	}
+
+}

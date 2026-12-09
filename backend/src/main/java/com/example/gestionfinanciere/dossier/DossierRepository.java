@@ -15,6 +15,9 @@ public interface DossierRepository extends JpaRepository<Dossier, Long> {
 	// Un cabinet ne voit jamais les dossiers d'un autre cabinet.
 	Optional<Dossier> findByIdAndCabinetId(Long id, Long cabinetId);
 
+	// Jeu de démonstration (demo/JeuDemoService) : dossiers à remplir, d'après leur raison sociale.
+	List<Dossier> findByRaisonSocialeIgnoreCase(String raisonSociale);
+
 	// US-11 RG1 : comptes du dirigeant du dossier (tous, puis activés) -> état de l'espace client.
 	// US-17 : un dirigeant a accès à une ou plusieurs entreprises (acces_espace_client).
 	@Query("select count(a) from AccesEspaceClient a where a.dossierId = :dossierId")
