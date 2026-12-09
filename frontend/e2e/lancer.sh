@@ -56,7 +56,8 @@ echo "== Backend"
 JAR="$(ls "$BACKEND"/target/*.jar | grep -v -- '-plain' | head -1)"
 # Mêmes réglages que ./mvnw spring-boot:run (pom.xml) : emails dans le Mailpit ci-dessus.
 # Mémoire limitée : tient sur un poste de 8 Go avec le navigateur et le serveur de l'écran.
-SMTP_HOST=localhost java -Xmx512m -XX:TieredStopAtLevel=1 -jar "$JAR" >"$JOURNAL" 2>&1 &
+# Bouchon bancaire (US-58) : opérations de démonstration pour la banque et le rapprochement.
+POINTEO_BOUCHON_BANCAIRE=true SMTP_HOST=localhost java -Xmx512m -XX:TieredStopAtLevel=1 -jar "$JAR" >"$JOURNAL" 2>&1 &
 PID_BACKEND=$!
 # Prêt quand son journal l'annonce (ligne « Started … ») ; arrêté avant : on montre pourquoi.
 for _ in $(seq 1 120); do
@@ -78,4 +79,5 @@ else
 fi
 
 echo "== Tests"
-npx playwright test
+# Arguments transmis à Playwright : bash e2e/lancer.sh comptabilite (un seul fichier).
+npx playwright test "$@"
