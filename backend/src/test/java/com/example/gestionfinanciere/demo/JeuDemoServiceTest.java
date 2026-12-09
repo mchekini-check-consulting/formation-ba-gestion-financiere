@@ -30,7 +30,10 @@ import com.example.gestionfinanciere.banque.ResultatValidation;
 import com.example.gestionfinanciere.banque.Transaction;
 import com.example.gestionfinanciere.banque.TransactionService;
 import com.example.gestionfinanciere.banque.ValidationOperationService;
+import com.example.gestionfinanciere.cabinet.Cabinet;
 import com.example.gestionfinanciere.compte.Compte;
+import com.example.gestionfinanciere.compte.CompteRepository;
+import com.example.gestionfinanciere.compte.RoleCabinet;
 import com.example.gestionfinanciere.dossier.Dossier;
 import com.example.gestionfinanciere.dossier.DossierRepository;
 import com.example.gestionfinanciere.ecriture.JournalEcritures;
@@ -59,11 +62,13 @@ class JeuDemoServiceTest {
 	private final TransactionService transactions = mock(TransactionService.class);
 	private final ValidationOperationService validations = mock(ValidationOperationService.class);
 	private final RapprochementBancaireService rapprochements = mock(RapprochementBancaireService.class);
+	private final CompteRepository comptes = mock(CompteRepository.class);
+	private final Cabinet cabinet = mock(Cabinet.class);
 	private final Compte lucie = mock(Compte.class);
 	private final Dossier dossier = mock(Dossier.class);
 
 	private JeuDemoService service(String nom) {
-		return new JeuDemoService(nom, dossiers, factures, lectures, corrections, statuts, transactions, validations,
+		return new JeuDemoService(nom, dossiers, comptes, factures, lectures, corrections, statuts, transactions, validations,
 				rapprochements, Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC));
 	}
 
@@ -84,6 +89,11 @@ class JeuDemoServiceTest {
 	void dossierFleursJulie() {
 		when(dossier.getId()).thenReturn(42L);
 		when(dossier.getCreePar()).thenReturn(lucie);
+		when(dossier.getCabinet()).thenReturn(cabinet);
+		when(cabinet.getId()).thenReturn(3L);
+		when(lucie.getCabinet()).thenReturn(cabinet);
+		when(lucie.getRoleCabinet()).thenReturn(RoleCabinet.ADMINISTRATEUR);
+		when(dossiers.findByIdAndCabinetId(42L, 3L)).thenReturn(Optional.of(dossier));
 		when(dossiers.findByRaisonSocialeIgnoreCase(NOM)).thenReturn(List.of(dossier));
 		Facture enregistree = mock(Facture.class);
 		when(enregistree.getId()).thenReturn(7L);
@@ -163,6 +173,23 @@ class JeuDemoServiceTest {
 		when(rapprochements.consulter(lucie, 42L, "2026-12")).thenReturn(Optional.empty());
 		assertEquals(0, service(NOM).rapprocher(42L, lucie));
 		verify(rapprochements, never()).pointer(any(), anyLong(), anyString(), anyLong(), eq(false));
+	}
+
+	// Créateur sans accès au dossier : un collaborateur du cabinet qui y a accès ; personne : rien n'est ajouté.
+	@Test
+	void auteur() {
+		Compte createur = mock(Compte.class);
+		when(createur.getCabinet()).thenReturn(cabinet);
+		when(createur.getRoleCabinet()).thenReturn(RoleCabinet.COMPTABLE);
+		Compte dirigeant = mock(Compte.class);
+		when(dossier.getCreePar()).thenReturn(createur);
+		when(comptes.findByCabinetIdOrderByNomAfficheAsc(3L)).thenReturn(List.of(dirigeant, createur, lucie));
+
+		assertEquals(Optional.of(lucie), service(NOM).auteur(dossier));
+
+		when(comptes.findByCabinetIdOrderByNomAfficheAsc(3L)).thenReturn(List.of(createur));
+		assertEquals(0, service(NOM).remplir());
+		verify(factures, never()).save(any());
 	}
 
 	// Une erreur au démarrage ne bloque jamais l'application.

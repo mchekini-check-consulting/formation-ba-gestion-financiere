@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -18,6 +19,8 @@ import com.example.gestionfinanciere.banque.ResultatValidation;
 import com.example.gestionfinanciere.banque.TransactionService;
 import com.example.gestionfinanciere.banque.ValidationOperationService;
 import com.example.gestionfinanciere.compte.Compte;
+import com.example.gestionfinanciere.compte.CompteRepository;
+import com.example.gestionfinanciere.dossier.AccesDossier;
 import com.example.gestionfinanciere.dossier.Dossier;
 import com.example.gestionfinanciere.dossier.DossierRepository;
 import com.example.gestionfinanciere.ecriture.JournalEcritures;
@@ -58,6 +61,7 @@ public class JeuDemoService {
 
 	private final String raisonSociale;
 	private final DossierRepository dossiers;
+	private final CompteRepository comptes;
 	private final FactureRepository factures;
 	private final LectureFactureService lectures;
 	private final CorrectionFactureService corrections;
@@ -68,11 +72,13 @@ public class JeuDemoService {
 	private final Clock horloge;
 
 	public JeuDemoService(@Value("${pointeo.jeu-demo.dossier:}") String raisonSociale, DossierRepository dossiers,
+			CompteRepository comptes,
 			FactureRepository factures, LectureFactureService lectures, CorrectionFactureService corrections,
 			FactureService statuts, TransactionService transactions, ValidationOperationService validations,
 			RapprochementBancaireService rapprochements, Clock horloge) {
 		this.raisonSociale = raisonSociale == null ? "" : raisonSociale.strip();
 		this.dossiers = dossiers;
+		this.comptes = comptes;
 		this.factures = factures;
 		this.lectures = lectures;
 		this.corrections = corrections;
@@ -100,18 +106,31 @@ public class JeuDemoService {
 		}
 		int remplis = 0;
 		for (Dossier dossier : dossiers.findByRaisonSocialeIgnoreCase(raisonSociale)) {
+			Optional<Compte> auteur = auteur(dossier);
 			if (factures.existsByDossierIdAndNomFichierStartingWith(dossier.getId(), PlanDemo.PREFIXE_FICHIER)) {
 				EvenementMetier.de(EVENEMENT, "deja_rempli").avec(CHAMP_DOSSIER, dossier.getId()).info();
+			} else if (auteur.isEmpty()) {
+				EvenementMetier.de(EVENEMENT, "sans_collaborateur").avec(CHAMP_DOSSIER, dossier.getId()).warn();
 			} else {
-				remplir(dossier);
+				remplir(dossier, auteur.get());
 				remplis++;
 			}
 		}
 		return remplis;
 	}
 
-	private void remplir(Dossier dossier) {
-		Compte auteur = dossier.getCreePar();
+	/**
+	 * Collaborateur au nom de qui tout est fait : celui qui a créé le dossier s'il y a toujours accès, sinon un
+	 * collaborateur du cabinet qui y a accès (US-20) ; vide si personne, et alors rien n'est ajouté.
+	 */
+	Optional<Compte> auteur(Dossier dossier) {
+		return Stream.concat(Stream.ofNullable(dossier.getCreePar()),
+				comptes.findByCabinetIdOrderByNomAfficheAsc(dossier.getCabinet().getId()).stream())
+				.filter(c -> c.getCabinet() != null && c.getRoleCabinet() != null)
+				.filter(c -> AccesDossier.dossierAccessible(dossiers, c, dossier.getId()).isPresent()).findFirst();
+	}
+
+	private void remplir(Dossier dossier, Compte auteur) {
 		PlanDemo.Plan plan = PlanDemo.plan(LocalDate.ofInstant(horloge.instant(), PARIS),
 				transactions.transactions(dossier));
 		long facturesAjoutees = plan.factures().stream().filter(f -> ajouter(dossier, auteur, f)).count();
