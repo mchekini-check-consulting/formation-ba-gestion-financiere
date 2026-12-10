@@ -27,6 +27,25 @@ export class CreerDossier {
   protected readonly alerte = signal<string | null>(null);
   protected readonly enCours = signal(false);
 
+  /**
+   * Validation en direct : à la sortie d'un champ saisi, son erreur s'affiche ; un champ en erreur est
+   * revérifié à chaque frappe, pour que le message disparaisse dès qu'il est corrigé.
+   */
+  protected verifierChamp(evenement: Event): void {
+    const champ = (evenement.target as HTMLElement | null)?.getAttribute('formcontrolname') as Champ | null;
+    if (!champ || !this.formulaire.controls[champ]?.dirty) {
+      return;
+    }
+    if (evenement.type === 'input' && !(champ in this.erreurs())) {
+      return;
+    }
+    const message = erreursDossier(this.formulaire.getRawValue())[champ];
+    this.erreurs.update((erreurs) => {
+      const { [champ]: _ancien, ...autres } = erreurs;
+      return message ? { ...autres, [champ]: message } : autres;
+    });
+  }
+
   protected creer(): void {
     if (this.enCours()) {
       return;

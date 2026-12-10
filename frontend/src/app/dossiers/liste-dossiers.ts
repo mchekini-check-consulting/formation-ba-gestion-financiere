@@ -41,6 +41,8 @@ export class ListeDossiers implements OnInit, OnDestroy {
   protected readonly lignes = signal<LigneDossier[] | null>(null);
   protected readonly recherche = signal('');
   protected readonly erreur = signal<string | null>(null);
+  /** Cabinet sans aucun dossier (hors recherche) : l'état vide porte le bouton « Créer un dossier ». */
+  protected readonly cabinetVide = computed(() => this.lignes()?.length === 0 && !this.recherche().trim());
 
   ngOnInit(): void {
     this.abonnement = this.recherches
@@ -88,6 +90,11 @@ export class ListeDossiers implements OnInit, OnDestroy {
   /** US-20 : colonne « Comptables ». */
   protected comptables(ligne: LigneDossier): string {
     return nomsComptables(ligne.comptables ?? []);
+  }
+
+  /** Nombre de résultats annoncé aux lecteurs d'écran après une recherche. */
+  protected nombreDossiers(nombre: number): string {
+    return nombre > 1 ? `${nombre} dossiers` : `${nombre} dossier`;
   }
 
   protected factures(nombre: number): string {

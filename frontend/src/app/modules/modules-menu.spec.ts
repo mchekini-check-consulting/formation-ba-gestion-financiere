@@ -51,6 +51,29 @@ describe('US-18 Modules à venir dans le menu de gauche', () => {
     expect(page.querySelector('[role=status]')).toBeNull();
   });
 
+  it('menu réduit en icônes : info-bulle par module ; un clic rouvre le menu et affiche le message', async () => {
+    const { fixture, page } = await ouvrir();
+    fixture.componentRef.setInput('replie', true);
+    const deplier = vi.fn();
+    fixture.componentInstance.deplier.subscribe(deplier);
+    http.expectOne('/api/modules').flush(MODULES);
+    await fixture.whenStable();
+
+    expect(modules(page)[0].getAttribute('title')).toBe('Synchronisation bancaire · Bientôt');
+    // Les noms restent dans la page pour les lecteurs d'écran.
+    expect(modules(page)[2].textContent).toContain('CRM');
+    modules(page)[2].click();
+    await fixture.whenStable();
+    expect(deplier).toHaveBeenCalledTimes(1);
+    expect(page.querySelector('[role=status]')).toBeNull();
+
+    // Une fois le menu rouvert, le message du module choisi s'affiche.
+    fixture.componentRef.setInput('replie', false);
+    await fixture.whenStable();
+    expect(page.querySelector('[role=status]')?.textContent).toContain(MESSAGE_PROCHAINEMENT);
+    expect(modules(page)[2].getAttribute('title')).toBeNull();
+  });
+
   it('CA2 / RG2 : clic sur CRM -> « Ce module sera disponible prochainement », second clic le referme', async () => {
     const { fixture, page } = await ouvrir();
     http.expectOne('/api/modules').flush(MODULES);

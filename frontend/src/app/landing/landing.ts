@@ -130,6 +130,8 @@ export class Landing {
 
   protected readonly profile = signal<Profile>('cabinets');
   protected readonly openFaq = signal(0);
+  /** Menu de navigation repliable sur mobile et tablette (< 1024 px). */
+  protected readonly navOuverte = signal(false);
   protected readonly dossiers = signal(DEFAULT_DOSSIERS);
   protected readonly showCookies = signal(!this.hasValidCookieChoice());
 

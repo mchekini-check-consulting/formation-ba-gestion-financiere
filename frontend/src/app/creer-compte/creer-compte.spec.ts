@@ -151,6 +151,30 @@ describe('Créer un compte (US-36)', () => {
     http.expectNone('/api/inscription');
   });
 
+  it('validation en direct : l’erreur d’un champ saisi s’affiche dès qu’on le quitte, pas celle des champs non touchés', async () => {
+    await configurer();
+    const { page, saisir, stable, texte } = await ouvrir();
+    const quitter = async (selecteur: string) => {
+      page.querySelector(selecteur)!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await stable();
+    };
+    // Un champ simplement traversé (non saisi) ne montre pas d'erreur.
+    await quitter('#nom-cabinet');
+    expect(page.querySelectorAll('.field__error').length).toBe(0);
+
+    await saisir('#siren', '123');
+    expect(page.querySelectorAll('.field__error').length).toBe(0);
+    await quitter('#siren');
+    expect(texte('#siren + .field__error')).toBe('Le SIREN comporte 9 chiffres');
+    expect(page.querySelector('#siren')?.getAttribute('aria-invalid')).toBe('true');
+    expect(page.querySelectorAll('.field__error').length).toBe(1);
+
+    // Corrigé : l'erreur disparaît au fil de la saisie.
+    await saisir('#siren', '123456789');
+    expect(page.querySelector('#siren + .field__error')).toBeNull();
+    http.expectNone('/api/inscription');
+  });
+
   it('les règles du mot de passe s’affichent au fil de la saisie', async () => {
     await configurer();
     const { page, saisir, stable } = await ouvrir();

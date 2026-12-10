@@ -79,6 +79,31 @@ describe('Créer un dossier client (US-10)', () => {
     expect([...page.querySelectorAll('.erreur')].map((e) => e.textContent)).toEqual([OBLIGATOIRE, OBLIGATOIRE]);
   });
 
+  it('validation en direct : SIREN vérifié à la sortie du champ, message retiré dès la correction', async () => {
+    const { page, stable, texte } = await ouvrir();
+    const siren = page.querySelector<HTMLInputElement>('#siren')!;
+    const taper = async (valeur: string) => {
+      siren.value = valeur;
+      siren.dispatchEvent(new Event('input', { bubbles: true }));
+      await stable();
+    };
+    // Champ traversé sans saisie : pas de message.
+    page.querySelector('#raisonSociale')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await stable();
+    expect(page.querySelectorAll('.erreur').length).toBe(0);
+
+    await taper('8123');
+    expect(page.querySelectorAll('.erreur').length).toBe(0);
+    siren.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await stable();
+    expect(texte('.erreur')).toBe('Le SIREN comporte 9 chiffres');
+    expect(siren.getAttribute('aria-invalid')).toBe('true');
+
+    await taper('812345679');
+    expect(page.querySelector('.erreur')).toBeNull();
+    http.expectNone('/api/dossiers');
+  });
+
   it('service indisponible', async () => {
     const { saisir, creer, stable, texte } = await ouvrir();
     await saisir('#raisonSociale', 'Fleurs Martin EURL');

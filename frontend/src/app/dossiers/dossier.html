@@ -27,7 +27,8 @@
   </header>
 
   <!-- RG2 : onglets, Factures fournisseurs par défaut -->
-  <div class="onglets" role="tablist" aria-label="Contenu du dossier">
+  <!-- Onglets toujours visibles (collés en haut au défilement) ; ils défilent dans leur cadre sur mobile. -->
+  <div class="onglets" role="tablist" aria-label="Contenu du dossier" (keydown)="clavierOnglets($event)">
     @for (o of onglets; track o.id) {
       <button
         type="button"
@@ -36,6 +37,7 @@
         [id]="'onglet-' + o.id"
         [attr.aria-selected]="onglet() === o.id"
         [attr.aria-controls]="'panneau-' + o.id"
+        [attr.tabindex]="onglet() === o.id ? 0 : -1"
         (click)="choisir(o.id)"
       >
         {{ o.libelle }}
@@ -43,7 +45,7 @@
     }
   </div>
 
-  <section class="carte" role="tabpanel" [id]="'panneau-' + onglet()" [attr.aria-labelledby]="'onglet-' + onglet()">
+  <section class="carte" role="tabpanel" tabindex="0" [id]="'panneau-' + onglet()" [attr.aria-labelledby]="'onglet-' + onglet()">
     @switch (onglet()) {
       @case ('fournisseurs') {
         <app-factures-dossier [dossierId]="d.id" sens="ACHAT" />
@@ -84,5 +86,11 @@
 } @else if (erreur(); as e) {
   <p class="alerte" role="alert">{{ e }}</p>
 } @else {
-  <p class="muted">Chargement…</p>
+  <!-- Chargement : squelette de l'en-tête et des onglets du dossier. -->
+  <div class="squelette" role="status" aria-busy="true">
+    <span class="sr-only">Chargement…</span>
+    @for (n of [1, 2, 3, 4]; track n) {
+      <span class="squelette__ligne" aria-hidden="true"></span>
+    }
+  </div>
 }

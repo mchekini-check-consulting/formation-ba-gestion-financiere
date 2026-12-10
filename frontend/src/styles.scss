@@ -1,13 +1,92 @@
+// Styles globaux de Pointéo : design tokens (couleurs, polices, tailles, espacements, animations)
+// et règles communes (focus clavier, animations réduites, squelettes de chargement, texte réservé
+// aux lecteurs d'écran). Les écrans n'écrivent plus de couleur en dur : ils utilisent var(--color-*).
+
+:root {
+  // Couleurs — palette validée (règle 60/30/10 : neutres clairs / marine / bleu réservé aux actions).
+  --color-ink: #0b1b3a; // texte principal, menu latéral, fonds sombres
+  --color-ink-raised: #11244a; // survol et champs sur fond sombre
+  --color-ink-border: #1a3364; // séparateurs sur fond sombre
+  --color-text-on-dark: #b8c6da; // texte secondaire sur fond sombre (contraste 9,6:1 sur l'encre)
+  --color-primary: #1d4ed8; // boutons principaux, liens, onglet actif
+  --color-primary-hover: #1e40af;
+  --color-accent-light: #93c5fd; // liens et accents sur fond sombre
+  --color-bg: #f1f5fb; // fond des pages
+  --color-surface: #fcfdff; // cartes
+  --color-surface-soft: #f7f9fd; // en-têtes de tableau, blocs secondaires
+  --color-tint: #ebf1f9; // badges bleus, survol
+  --color-border: #dbe4f0;
+  --color-input-border: #cbd6e6;
+  --color-text: #1e293b;
+  --color-text-body: #3b4a63;
+  --color-text-muted: #42526b; // 7,4:1 sur la surface : lisible même en petit
+  --color-success: #116035;
+  --color-success-bg: #e3f5ea;
+  --color-warning: #7a4100;
+  --color-warning-bg: #fff1db;
+  --color-error: #a11d13;
+  --color-error-bg: #feeceb;
+  --color-focus: #1d4ed8;
+
+  // Polices : 2 familles, chargées par index.html avec display=swap.
+  --font-title: 'Playfair Display', Georgia, serif;
+  --font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  // Échelle typographique 12 / 14 / 16 / 20 / 24 / 32 / 48.
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 32px;
+  --font-size-3xl: 48px;
+  --line-height-body: 1.6;
+  --line-height-title: 1.2;
+  --measure: 70ch; // longueur de ligne maximale des paragraphes
+
+  // Espacements : système de 8 px (4 px en demi-pas).
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  // Largeurs de contenu.
+  --container-landing: 1160px;
+  --container-app: 960px;
+
+  // Rayons, ombres, cible tactile minimale (WCAG 2.2 : 24 px, recommandé 44 px).
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --shadow-pop: 0 16px 40px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --target-min: 44px;
+
+  // Animations : 150–300 ms, transform et opacity uniquement.
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: #f1f5fb;
-  color: #0b1b3a;
-  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 *,
@@ -18,6 +97,158 @@ body {
 
 input,
 select,
+textarea,
 button {
   font-family: inherit;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+// Focus clavier visible partout (WCAG 2.4.7 / 2.4.11), sans gêner la souris.
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+// Sur les fonds sombres (menu, sections marine), le contour bleu clair reste visible.
+.fond-sombre :focus-visible {
+  outline-color: var(--color-accent-light);
+}
+
+// Champs désactivés : état lisible et non cliquable.
+input:disabled,
+select:disabled,
+textarea:disabled,
+button:disabled {
+  cursor: not-allowed;
+}
+
+// Transitions douces sur les éléments interactifs (couleurs et ombres : pas de décalage de mise en page).
+a,
+button,
+input,
+select,
+textarea,
+[role='tab'],
+[role='option'] {
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+// Texte lu par les lecteurs d'écran mais invisible à l'écran.
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Squelettes de chargement : remplacent « Chargement… » sur les listes (même hauteur que les lignes
+// réelles, pour éviter les sauts de mise en page).
+.squelette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.squelette__ligne {
+  height: 20px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-tint) 0%, var(--color-surface-soft) 50%, var(--color-tint) 100%);
+  background-size: 200% 100%;
+  animation: squelette 1.4s ease-in-out infinite;
+
+  &:nth-child(3n + 2) {
+    width: 86%;
+  }
+
+  &:nth-child(3n) {
+    width: 72%;
+  }
+}
+
+@keyframes squelette {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+// États vides communs (maquette : pictogramme, titre, explication, action éventuelle).
+.etat-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+
+  &__icone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--color-tint);
+    color: var(--color-primary);
+  }
+
+  &__titre {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: var(--font-size-md);
+    font-weight: 700;
+  }
+
+  &__texte {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+}
+
+// Tableaux larges : défilent dans leur cadre, jamais la page (pas de scroll horizontal global).
+.cadre-defilant {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+// Respect de prefers-reduced-motion : plus d'animation ni de défilement animé.
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

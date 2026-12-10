@@ -92,6 +92,28 @@ export class Dossier implements OnInit {
     this.onglet.set(onglet);
   }
 
+  /**
+   * Clavier des onglets (WAI-ARIA « tabs ») : flèches gauche/droite, Début et Fin changent d'onglet et
+   * y placent le focus ; un seul onglet est atteignable par Tab (celui qui est affiché).
+   */
+  protected clavierOnglets(evenement: KeyboardEvent): void {
+    const index = ONGLETS.findIndex((o) => o.id === this.onglet());
+    const cibles: Record<string, number> = {
+      ArrowRight: (index + 1) % ONGLETS.length,
+      ArrowLeft: (index - 1 + ONGLETS.length) % ONGLETS.length,
+      Home: 0,
+      End: ONGLETS.length - 1,
+    };
+    const cible = cibles[evenement.key];
+    if (cible === undefined) {
+      return;
+    }
+    evenement.preventDefault();
+    this.choisir(ONGLETS[cible].id);
+    const liste = (evenement.currentTarget as HTMLElement | null) ?? null;
+    liste?.querySelector<HTMLElement>(`#onglet-${ONGLETS[cible].id}`)?.focus();
+  }
+
   /** US-14 RG3 : Non invité -> Invité après l'invitation. */
   changerEtat(etat: EtatEspaceClient): void {
     this.dossier.update((dossier) => (dossier ? { ...dossier, etatEspaceClient: etat } : dossier));

@@ -10,8 +10,8 @@
 
   h1 {
     margin: 0;
-    font-family: 'Playfair Display', Inter, sans-serif;
-    font-size: 28px;
+    font-family: var(--font-title);
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: -0.02em;
   }

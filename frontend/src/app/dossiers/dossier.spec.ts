@@ -84,6 +84,41 @@ describe('US-11 Ouvrir un dossier', () => {
     expect(page.textContent).toContain("Renvoyer l'invitation");
   });
 
+  it('chargement : squelette ; onglets au clavier (flèches, Début) avec un seul onglet atteignable par Tab', async () => {
+    const fixture = TestBed.createComponent(Dossier);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.squelette[role=status]')).not.toBeNull();
+    http.expectOne('/api/dossiers/2').flush(FLEURS);
+    await fixture.whenStable();
+    factures('ACHAT');
+    comptables();
+    await fixture.whenStable();
+    expect(page.querySelector('.squelette')).toBeNull();
+    expect(page.querySelector('a.retour')?.getAttribute('href')).toBe('/dossiers');
+    expect(onglets(page).map((o) => o.getAttribute('tabindex'))[0]).toBe('0');
+    expect(onglets(page).filter((o) => o.getAttribute('tabindex') === '0').length).toBe(1);
+
+    const liste = page.querySelector<HTMLElement>('[role=tablist]')!;
+    liste.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await fixture.whenStable();
+    factures('VENTE');
+    await fixture.whenStable();
+    expect(onglets(page)[1].getAttribute('aria-selected')).toBe('true');
+    expect(onglets(page)[1].getAttribute('tabindex')).toBe('0');
+
+    liste.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    await fixture.whenStable();
+    factures('ACHAT');
+    await fixture.whenStable();
+    expect(onglets(page)[0].getAttribute('aria-selected')).toBe('true');
+
+    // Une autre touche ne change rien.
+    liste.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    await fixture.whenStable();
+    expect(onglets(page)[0].getAttribute('aria-selected')).toBe('true');
+  });
+
   it('RG1 : états Non invité et Actif', async () => {
     const nonInvite = await ouvrir({ ...FLEURS, etatEspaceClient: 'NON_INVITE' });
     expect(nonInvite.page.querySelector('.etat')?.textContent?.trim()).toBe('Espace client : Non invité');

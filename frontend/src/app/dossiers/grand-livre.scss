@@ -1,14 +1,14 @@
 // US-49 Onglet Grand livre et US-50 Balance : mêmes couleurs que l'onglet Écritures.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$champ: #cbd6e6;
-$gris: #42526b;
-$vert: #1e5b2c;
-$vert-fond: #e8f3ea;
-$rouge: #8c1d18;
-$rouge-fond: #fdecea;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$champ: var(--color-input-border);
+$gris: var(--color-text-muted);
+$vert: var(--color-success);
+$vert-fond: var(--color-success-bg);
+$rouge: var(--color-error);
+$rouge-fond: var(--color-error-bg);
 
 :host {
   display: flex;
@@ -26,14 +26,14 @@ $rouge-fond: #fdecea;
 
 h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
   color: $encre;
 }
 
 h3 {
   margin: 0;
   padding: 12px 16px;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   color: $encre;
 
   .muted {
@@ -45,7 +45,7 @@ h3 {
 .muted {
   margin: 0;
   color: $gris;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
@@ -68,7 +68,7 @@ h3 {
 
   .filtre-libelle {
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   select,
@@ -76,10 +76,10 @@ h3 {
     padding: 9px 12px;
     border: 1px solid $champ;
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface);
     color: $encre;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 
   .compte {
@@ -92,15 +92,15 @@ h3 {
   border: 0;
   border-radius: 10px;
   background: $or;
-  color: #fff;
+  color: var(--color-surface);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &--secondaire {
     border: 1px solid $or;
-    background: #fff;
+    background: var(--color-surface);
     color: $or;
   }
 }
@@ -111,8 +111,8 @@ h3 {
   background: none;
   color: $or;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -133,7 +133,7 @@ table {
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -144,21 +144,21 @@ td {
 }
 
 thead tr {
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
   color: $gris;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 tbody tr,
 tfoot tr {
-  border-top: 1px solid #e3eaf4;
+  border-top: 1px solid var(--color-tint);
 }
 
 tfoot tr,
 tr.sous-total {
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
   font-weight: 700;
 }
 
@@ -169,9 +169,9 @@ tr.sans-mouvement {
 }
 
 tr.classe th {
-  background: #eef3fb;
+  background: var(--color-bg);
   color: $encre;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .montant {
@@ -187,15 +187,15 @@ tr.classe th {
   margin: 0;
 
   dt {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
     text-transform: uppercase;
     color: $gris;
   }
 
   dd {
     margin: 2px 0 0;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     color: $encre;
   }
@@ -206,7 +206,7 @@ tr.classe th {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 700;
 
   &--vert {
@@ -226,7 +226,7 @@ tr.classe th {
   border-radius: 10px;
   background: $rouge-fond;
   color: $rouge;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 // US-59 Balance fournisseur : titre et bouton d'export, écritures d'un fournisseur dépliées.
@@ -243,9 +243,9 @@ tr.classe th {
 tr.ecriture-tiers td {
   padding-top: 6px;
   padding-bottom: 6px;
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
   color: $gris;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 // US-59 « Balance générale » / « Balances tiers » (maquette).
@@ -275,9 +275,9 @@ tr.ecriture-tiers td {
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #f1f5fb;
-  font-size: 13px;
-  font-weight: 600;
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 
   button {
     padding: 7px 12px;
@@ -291,7 +291,7 @@ tr.ecriture-tiers td {
     &[aria-pressed='true'] {
       background: $creme;
       color: $encre;
-      box-shadow: 0 1px 2px rgba(11, 27, 58, 0.1);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 10%, transparent);
     }
   }
 }

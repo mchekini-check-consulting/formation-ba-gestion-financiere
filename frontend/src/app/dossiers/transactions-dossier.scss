@@ -1,12 +1,12 @@
 // US-45 Onglet Banque : mêmes couleurs que les factures du dossier.
-$encre: #0b1b3a;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
-$vert: #1e5b2c;
-$vert-fond: #e8f3ea;
-$rouge: #8c1d18;
-$rouge-fond: #fdecea;
+$encre: var(--color-ink);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
+$vert: var(--color-success);
+$vert-fond: var(--color-success-bg);
+$rouge: var(--color-error);
+$rouge-fond: var(--color-error-bg);
 
 :host {
   display: flex;
@@ -26,7 +26,7 @@ $rouge-fond: #fdecea;
   border-radius: 999px;
   background: $vert-fond;
   color: $vert;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
 }
 
@@ -35,10 +35,10 @@ $rouge-fond: #fdecea;
   border: 0;
   border-radius: 8px;
   background: $or;
-  color: #fff;
+  color: var(--color-surface);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -53,14 +53,14 @@ $rouge-fond: #fdecea;
   background: none;
   color: $or;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
 }
 
 tr.detail > td {
-  background: #f7f9fc;
+  background: var(--color-surface-soft);
 }
 
 .validation {
@@ -94,7 +94,7 @@ tr.detail > td {
 .lignes-ecriture {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
   th,
   td {
@@ -129,17 +129,17 @@ tr.detail > td {
   padding: 8px 14px;
   border: 1px solid $bord;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-surface);
   color: $gris;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &[aria-pressed='true'] {
     border-color: $or;
     background: $or;
-    color: #fff;
+    color: var(--color-surface);
   }
 }
 
@@ -147,8 +147,8 @@ tr.detail > td {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   color: $gris;
 
   &--recherche {
@@ -161,7 +161,7 @@ tr.detail > td {
     border: 1px solid $bord;
     border-radius: 10px;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: $encre;
   }
 }
@@ -177,18 +177,18 @@ tr.detail > td {
   padding: 12px 14px;
   border: 1px solid $bord;
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface);
 
   dt {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
     text-transform: uppercase;
     color: $gris;
   }
 
   dd {
     margin: 4px 0 0;
-    font-size: 20px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     color: $encre;
   }
@@ -206,20 +206,20 @@ tr.detail > td {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 th,
 td {
   padding: 12px 10px;
-  border-top: 1px solid #e8eef8;
+  border-top: 1px solid var(--color-tint);
   text-align: left;
 }
 
 th {
   border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
   color: $gris;
 }
@@ -230,19 +230,19 @@ th {
 }
 
 td.montant {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .libelle {
   color: $encre;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .badge {
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 }
 
 .entree {
@@ -271,7 +271,7 @@ td.montant {
   margin: 0;
   padding: 24px 0;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   color: $gris;
 }
 
@@ -281,7 +281,7 @@ td.montant {
 }
 
 .demonstration {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .alerte {
@@ -290,18 +290,18 @@ td.montant {
   border-radius: 10px;
   background: $rouge-fond;
   color: $rouge;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 // US-25 : rapprochement des opérations avec les factures (RG2 : trois statuts).
-$orange: #8a4b00;
-$orange-fond: #fff3e0;
+$orange: var(--color-warning);
+$orange-fond: var(--color-warning-bg);
 
 .pastille {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   white-space: nowrap;
 
@@ -353,12 +353,12 @@ td.rapprochement {
 
   .facture {
     color: $or;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
   }
 
   .motif {
     color: $gris;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 }

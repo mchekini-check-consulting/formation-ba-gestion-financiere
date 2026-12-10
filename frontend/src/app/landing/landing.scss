@@ -1,28 +1,27 @@
-$ink: #0b1b3a;
-$ink-2: #0e1f42;
-$ink-3: #132850;
-$ink-line: #1a3364;
-$paper: #fcfdff;
-$sand: #f1f5fb;
-$sand-2: #ebf1f9;
-$line: #dbe4f0;
-$line-2: #cbd6e6;
-$line-3: #e8eef8;
-$gold: #1d4ed8;
-$gold-dark: #1e40af;
-$gold-light: #93c5fd;
-$text-2: #3b4a63;
-$text-3: #42526b;
-$text-nav: #1e293b;
-$on-dark: #b8c6da;
-$serif: 'Playfair Display', Inter, sans-serif;
+$ink: var(--color-ink);
+$ink-2: var(--color-ink-raised);
+$ink-3: var(--color-ink-raised);
+$ink-line: var(--color-ink-border);
+$paper: var(--color-surface);
+$sand: var(--color-bg);
+$sand-2: var(--color-tint);
+$line: var(--color-border);
+$line-2: var(--color-input-border);
+$line-3: var(--color-tint);
+$gold: var(--color-primary);
+$gold-dark: var(--color-primary-hover);
+$gold-light: var(--color-accent-light);
+$text-2: var(--color-text-body);
+$text-3: var(--color-text-muted);
+$text-nav: var(--color-text);
+$on-dark: var(--color-text-on-dark);
 
 :host {
   display: block;
   min-height: 100vh;
   background: $paper;
   color: $ink;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
 }
 
 a {
@@ -42,15 +41,15 @@ p {
 }
 
 h2 {
-  font-family: $serif;
-  font-size: clamp(30px, 4vw, 38px);
+  font-family: var(--font-title);
+  font-size: clamp(24px, 4vw, 32px); // échelle : 24 -> 32 px
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 h3 {
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
 }
 
@@ -95,14 +94,14 @@ h3 {
   }
 
   &__lead {
-    font-size: 17px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
     color: $text-2;
   }
 }
 
 .eyebrow {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 700;
   color: $gold;
   letter-spacing: 0.06em;
@@ -116,24 +115,27 @@ h3 {
 .soon {
   align-self: flex-start;
   flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #7a4100;
-  background: #fff1db;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
   padding: 4px 10px;
   border-radius: 999px;
 }
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
   text-align: center;
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: 700;
+  font-size: var(--font-size-md);
   padding: 15px 26px;
   border-radius: 10px;
 
   &--sm {
-    font-size: 15px;
+    font-size: var(--font-size-md);
     padding: 10px 18px;
   }
 
@@ -196,7 +198,7 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: rgba(255, 255, 255, 0.96);
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
   border-bottom: 1px solid $line;
 
   &__inner {
@@ -225,27 +227,80 @@ h3 {
   }
 
   span {
-    font-family: $serif;
+    font-family: var(--font-title);
     font-weight: 800;
-    font-size: 21px;
+    font-size: var(--font-size-lg);
     letter-spacing: -0.02em;
   }
 }
 
+// Bouton « Menu » : visible seulement sous 1024 px.
+.nav-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border: 1px solid $line-2;
+  border-radius: var(--radius-md);
+  background: $paper;
+  color: $ink;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
 .nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  font-size: 15px;
+  display: none;
+  order: 10; // mobile : la navigation dépliée passe sous la marque et les boutons
+  flex-direction: column;
+  flex: 1 1 100%;
+  gap: var(--space-1);
+  font-size: var(--font-size-md);
   font-weight: 500;
-  flex: 1 1 auto;
+
+  &--ouverte {
+    display: flex;
+    animation: nav-ouverture var(--duration-base) var(--ease);
+  }
+
+  @media (min-width: 1024px) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    order: 0;
+    gap: var(--space-5);
+    animation: none;
+  }
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
     color: $text-nav;
 
     &:hover {
       color: $gold;
     }
+  }
+}
+
+@keyframes nav-ouverture {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -256,13 +311,13 @@ h3 {
   // Fond : photo de gratte-ciel, éclaircie à gauche par un voile blanc
   // pour que le texte reste lisible.
   background:
-    linear-gradient(90deg, rgba(244, 248, 255, 0.96) 0%, rgba(244, 248, 255, 0.9) 45%, rgba(244, 248, 255, 0.45) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-surface) 96%, transparent) 0%, color-mix(in srgb, var(--color-surface) 90%, transparent) 45%, color-mix(in srgb, var(--color-surface) 45%, transparent) 100%),
     url('/landing/gratte-ciel.jpg') center / cover no-repeat;
   border-bottom: 1px solid $line;
 
   @media (max-width: 760px) {
     background:
-      linear-gradient(180deg, rgba(244, 248, 255, 0.92) 0%, rgba(244, 248, 255, 0.85) 100%),
+      linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 92%, transparent) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 100%),
       url('/landing/gratte-ciel.jpg') center / cover no-repeat;
   }
 
@@ -284,15 +339,15 @@ h3 {
   }
 
   h1 {
-    font-family: $serif;
-    font-size: clamp(38px, 6vw, 52px);
+    font-family: var(--font-title);
+    font-size: clamp(32px, 6vw, 48px); // échelle : 32 -> 48 px
     line-height: 1.08;
     font-weight: 800;
     letter-spacing: -0.03em;
   }
 
   &__lead {
-    font-size: 19px;
+    font-size: var(--font-size-lg);
     line-height: 1.6;
     color: $text-2;
     max-width: 34em;
@@ -307,11 +362,11 @@ h3 {
   }
 
   &__login {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: $text-3;
 
     a {
-      font-weight: 600;
+      font-weight: 700;
     }
   }
 
@@ -323,8 +378,8 @@ h3 {
 
 .pill {
   align-self: flex-start;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   color: $gold-dark;
   background: $sand-2;
   padding: 6px 12px;
@@ -335,7 +390,7 @@ h3 {
   background: $paper;
   border: 1px solid $line;
   border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(11, 27, 58, 0.14);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--color-ink) 14%, transparent);
   overflow: hidden;
 
   &__bar {
@@ -344,7 +399,7 @@ h3 {
     gap: 6px;
     padding: 12px 16px;
     border-bottom: 1px solid $line;
-    background: #f7f9fd;
+    background: var(--color-surface-soft);
 
     span {
       width: 10px;
@@ -385,7 +440,7 @@ h3 {
 .bar {
   height: 8px;
   border-radius: 4px;
-  background: #172f5c;
+  background: var(--color-ink-raised);
 
   &--60 {
     width: 60px;
@@ -402,7 +457,7 @@ h3 {
   &--active {
     height: 26px;
     border-radius: 6px;
-    background: #11244a;
+    background: var(--color-ink-raised);
     margin-top: 10px;
   }
 }
@@ -418,10 +473,10 @@ h3 {
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: #fdead7;
-    color: #9a3412;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
     font-weight: 700;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -429,21 +484,21 @@ h3 {
 
   &__name {
     flex: 1 1 auto;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: $text-3;
 
     div:first-child {
       font-weight: 700;
-      font-size: 15px;
+      font-size: var(--font-size-md);
       color: $ink;
     }
   }
 
   &__status {
-    font-size: 11px;
-    font-weight: 600;
-    color: #116035;
-    background: #e3f5ea;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-success);
+    background: var(--color-success-bg);
     padding: 4px 9px;
     border-radius: 999px;
   }
@@ -455,8 +510,8 @@ h3 {
   background: $sand;
   padding: 4px;
   border-radius: 9px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 
   span {
     padding: 6px 10px;
@@ -466,7 +521,7 @@ h3 {
   &__active {
     background: $paper;
     border-radius: 6px;
-    box-shadow: 0 1px 2px rgba(11, 27, 58, 0.08);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 8%, transparent);
 
     .folder-tabs & {
       color: $ink;
@@ -477,7 +532,7 @@ h3 {
 .files {
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .file {
@@ -492,16 +547,16 @@ h3 {
   }
 
   &__type {
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     font-weight: 700;
-    color: #a11d13;
-    background: #feeceb;
+    color: var(--color-error);
+    background: var(--color-error-bg);
     padding: 3px 5px;
     border-radius: 4px;
 
     &--jpg {
-      color: #2b4c7e;
-      background: #e7ecf5;
+      color: var(--color-primary-hover);
+      background: var(--color-tint);
     }
   }
 
@@ -514,8 +569,8 @@ h3 {
   }
 
   &__new {
-    font-size: 11px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
     color: $gold-dark;
     background: $sand-2;
     padding: 2px 8px;
@@ -524,7 +579,7 @@ h3 {
 
   &__state {
     color: $text-3;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -559,7 +614,7 @@ h3 {
   }
 
   p {
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
     color: $text-2;
   }
@@ -584,8 +639,8 @@ h3 {
 
   &__tab {
     font: inherit;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
     padding: 10px 16px;
     border-radius: 9px;
     border: 0;
@@ -596,7 +651,7 @@ h3 {
     &--active {
       background: $paper;
       color: $ink;
-      box-shadow: 0 1px 3px rgba(11, 27, 58, 0.12);
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
     }
   }
 }
@@ -635,7 +690,7 @@ h3 {
   }
 
   p {
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
     color: $text-2;
   }
@@ -658,14 +713,14 @@ h3 {
     gap: 10px;
 
     p {
-      font-size: 15px;
+      font-size: var(--font-size-md);
       line-height: 1.6;
       color: $text-2;
     }
   }
 
   &__title {
-    font-size: 28px;
+    font-size: var(--font-size-2xl);
   }
 
   &__grid {
@@ -685,19 +740,20 @@ h3 {
     gap: 8px;
 
     strong {
-      font-size: 17px;
+      font-size: var(--font-size-md);
     }
   }
 
   &__card-head {
     display: flex;
+    flex-wrap: wrap; // le badge passe à la ligne sur petit écran
     justify-content: space-between;
     align-items: center;
     gap: 8px;
   }
 
   &__text {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     line-height: 1.55;
     color: $text-2;
   }
@@ -724,7 +780,7 @@ h3 {
     gap: 12px;
 
     p {
-      font-size: 15px;
+      font-size: var(--font-size-md);
       line-height: 1.6;
       color: $on-dark;
     }
@@ -739,7 +795,7 @@ h3 {
 
   &__note {
     margin-top: -16px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: $text-3;
   }
 
@@ -769,7 +825,7 @@ h3 {
   gap: 10px;
 
   &__name {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: $gold;
     letter-spacing: 0.06em;
@@ -777,7 +833,7 @@ h3 {
   }
 
   &__range {
-    font-size: 17px;
+    font-size: var(--font-size-md);
   }
 
   &__price {
@@ -786,14 +842,14 @@ h3 {
     gap: 6px;
 
     strong {
-      font-family: $serif;
-      font-size: 44px;
+      font-family: var(--font-title);
+      font-size: var(--font-size-3xl);
       line-height: 1;
       font-weight: 800;
     }
 
     span {
-      font-size: 14px;
+      font-size: var(--font-size-sm);
       color: $text-3;
     }
   }
@@ -828,7 +884,7 @@ h3 {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: $on-dark;
   }
 
@@ -854,13 +910,13 @@ h3 {
       outline: none;
       padding: 0;
       font: inherit;
-      font-size: 18px;
+      font-size: var(--font-size-lg);
       font-weight: 700;
       color: $paper;
     }
 
     span {
-      font-size: 13px;
+      font-size: var(--font-size-sm);
       font-weight: 500;
     }
   }
@@ -869,7 +925,7 @@ h3 {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     border-bottom: 1px solid $ink-line;
     padding-bottom: 10px;
 
@@ -883,23 +939,23 @@ h3 {
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     color: $on-dark;
 
     strong {
-      font-family: $serif;
-      font-size: 40px;
+      font-family: var(--font-title);
+      font-size: var(--font-size-3xl);
       font-weight: 800;
       color: $paper;
     }
 
     small {
-      font-size: 14px;
+      font-size: var(--font-size-sm);
     }
   }
 
   &__note {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: $on-dark;
   }
 
@@ -934,7 +990,7 @@ h3 {
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.5;
   }
 
@@ -949,7 +1005,7 @@ h3 {
     color: $gold-dark;
     border-radius: 12px;
     padding: 12px 14px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
   }
 }
@@ -985,8 +1041,8 @@ h3 {
     border: 0;
     padding: 22px 0;
     font: inherit;
-    font-size: 17px;
-    font-weight: 600;
+    font-size: var(--font-size-md);
+    font-weight: 700;
     color: $ink;
     display: flex;
     justify-content: space-between;
@@ -1007,7 +1063,7 @@ h3 {
 
   &__answer {
     padding: 0 44px 22px 0;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.65;
     color: $text-2;
   }
@@ -1031,7 +1087,7 @@ h3 {
   }
 
   h2 {
-    font-size: clamp(26px, 3vw, 32px);
+    font-size: clamp(24px, 3vw, 32px);
     line-height: 1.2;
     flex: 1 1 440px;
     min-width: 0;
@@ -1054,7 +1110,7 @@ h3 {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 28px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 
   &__col {
@@ -1064,7 +1120,7 @@ h3 {
     gap: 10px;
 
     strong {
-      font-size: 13px;
+      font-size: var(--font-size-sm);
       color: $text-3;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -1103,18 +1159,18 @@ h3 {
   background: $paper;
   border: 1px solid $line;
   border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(11, 27, 58, 0.18);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--color-ink) 18%, transparent);
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 
   strong {
-    font-size: 15px;
+    font-size: var(--font-size-md);
   }
 
   p {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     line-height: 1.55;
     color: $text-2;
   }
@@ -1126,8 +1182,8 @@ h3 {
 
     button {
       font: inherit;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: var(--font-size-sm);
+      font-weight: 700;
       padding: 10px 16px;
       border-radius: 10px;
       border: 1px solid $ink;

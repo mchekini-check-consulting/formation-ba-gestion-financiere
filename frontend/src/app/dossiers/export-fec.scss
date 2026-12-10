@@ -10,6 +10,6 @@
 
 // CA2, RG3 : information, pas une erreur.
 .bandeau--info {
-  background: #fff6e0;
-  color: #7a4b00;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }

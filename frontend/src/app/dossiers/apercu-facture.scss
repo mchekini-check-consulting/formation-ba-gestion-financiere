@@ -1,8 +1,8 @@
 // US-13 Aperçu d'une facture : mêmes couleurs et composants que le dossier.
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -13,7 +13,7 @@ $gris: #42526b;
 
 .retour {
   color: $or;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -27,8 +27,8 @@ $gris: #42526b;
 
 h1 {
   margin: 0;
-  font-family: 'Playfair Display', Inter, sans-serif;
-  font-size: 26px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -41,7 +41,7 @@ h1 {
   background: $or;
   color: $creme;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -78,7 +78,7 @@ h1 {
 .alerte {
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }

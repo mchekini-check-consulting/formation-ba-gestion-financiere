@@ -79,6 +79,28 @@ describe('US-09 Liste des dossiers du cabinet', () => {
     expect(page.querySelector('.sous-titre')?.textContent).toBe('Jean Dupont');
   });
 
+  it('chargement : squelette de liste annoncé aux lecteurs d’écran', async () => {
+    const fixture = TestBed.createComponent(ListeDossiers);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const squelette = page.querySelector('.squelette');
+    expect(squelette?.getAttribute('role')).toBe('status');
+    expect(squelette?.getAttribute('aria-busy')).toBe('true');
+    expect(squelette?.querySelectorAll('.squelette__ligne').length).toBe(5);
+    http.expectOne('/api/dossiers').flush([BOULANGERIE]);
+    await fixture.whenStable();
+    expect(page.querySelector('.squelette')).toBeNull();
+    // Le tableau défile dans son cadre sur mobile ; le nombre de résultats est annoncé.
+    expect(page.querySelector('.cadre-defilant table')).not.toBeNull();
+    expect(page.querySelector('#resultat-recherche')?.textContent).toBe('1 dossier');
+  });
+
+  it('CA vide : un seul bouton principal (celui de l’état vide) et texte d’aide de la maquette', async () => {
+    const { page } = await afficher([]);
+    expect(page.querySelectorAll('a.bouton').length).toBe(1);
+    expect(page.querySelector('.vide')?.textContent).toContain('Créez le premier dossier de votre cabinet.');
+  });
+
   it('CA vide : « Aucun dossier pour le moment » et bouton « Créer un dossier »', async () => {
     const { page } = await afficher([]);
 
@@ -115,6 +137,7 @@ describe('US-09 Liste des dossiers du cabinet', () => {
     http.expectOne((r) => r.params.get('recherche') === 'inconnu').flush([]);
     await fixture.whenStable();
     expect(page.textContent).toContain('Aucun dossier ne correspond à votre recherche');
+    expect(page.textContent).toContain('Vérifiez la raison sociale ou le SIREN.');
     expect(page.querySelector('#recherche')).not.toBeNull();
   });
 

@@ -2,7 +2,7 @@
   max-width: 640px;
   margin: 2rem auto;
   padding: 0 1rem;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
 }
 
 form {
@@ -25,9 +25,9 @@ input {
 }
 
 .erreur {
-  color: #b3261e;
+  color: var(--color-error);
 }
 
 .vide {
-  color: #6b7280;
+  color: var(--color-text-muted);
 }

@@ -1,9 +1,9 @@
 // Espace client du dirigeant (US-15, US-38, US-16) : mêmes couleurs que le dossier côté cabinet.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -14,21 +14,21 @@ $gris: #42526b;
 
 h1 {
   margin: 0;
-  font-family: 'Playfair Display', Inter, sans-serif;
-  font-size: 30px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-2xl);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 h2 {
   margin: 8px 0 0;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   font-weight: 700;
 }
 
 .sous-titre {
   margin: -8px 0 8px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -40,19 +40,20 @@ h2 {
 }
 
 .onglet {
+  min-height: var(--target-min);
   padding: 10px 16px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   color: $gris;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &[aria-selected='true'] {
     border-bottom-color: $or;
-    color: $encre;
+    color: $or;
   }
 
   &:hover {
@@ -82,17 +83,17 @@ h2 {
 
   &--survol {
     border-color: $or;
-    background: #f5f8fd;
+    background: var(--color-surface-soft);
   }
 
   &__texte {
     margin: 0;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   &__aide {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: $gris;
   }
 }
@@ -101,9 +102,9 @@ h2 {
   padding: 10px 18px;
   border-radius: 10px;
   background: $encre;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   input {
@@ -112,6 +113,12 @@ h2 {
     height: 1px;
     opacity: 0;
     pointer-events: none;
+  }
+
+  // Le vrai champ fichier est invisible : le focus clavier s'affiche sur le bouton qui l'entoure.
+  &:focus-within {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   &--inactif {
@@ -123,18 +130,18 @@ h2 {
 .resultat {
   padding: 12px 14px;
   border-radius: 10px;
-  background: #e8f3ea;
-  color: #1e5b2c;
-  font-size: 14px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 
   &--refus {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   &__message {
     margin: 0;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   &__fichier {
@@ -151,33 +158,33 @@ h2 {
   margin: 0;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #e8eef8;
-  font-size: 14px;
+  background: var(--color-tint);
+  font-size: var(--font-size-sm);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 th,
 td {
   padding: 12px 10px;
-  border-top: 1px solid #e8eef8;
+  border-top: 1px solid var(--color-tint);
   text-align: left;
 }
 
 th {
   border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
   color: $gris;
 }
 
 .fichier {
-  font-weight: 600;
+  font-weight: 700;
   word-break: break-word;
 }
 
@@ -207,21 +214,21 @@ th {
   background: none;
   color: $or;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &--danger {
-    color: #8c1d18;
+    color: var(--color-error);
   }
 }
 
 .badge {
   padding: 3px 10px;
   border-radius: 999px;
-  background: #e8eef8;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--color-tint);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 }
 
 .vide {
@@ -240,9 +247,9 @@ th {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }
 
 // US-51 : pastille de couleur du statut (mêmes couleurs que côté cabinet).
@@ -250,26 +257,26 @@ th {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 
   &--recue {
-    background: #e8eef8;
-    color: #1e293b;
+    background: var(--color-tint);
+    color: var(--color-text);
   }
 
   &--en-cours {
-    background: #ebf1f9;
-    color: #1e40af;
+    background: var(--color-tint);
+    color: var(--color-primary-hover);
   }
 
   &--traitee {
-    background: #e3f5ea;
-    color: #116035;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 
   &--a-completer {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 }

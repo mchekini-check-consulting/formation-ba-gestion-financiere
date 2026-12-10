@@ -1,21 +1,32 @@
 // US-11 Ouvrir un dossier : mêmes couleurs et composants que la liste des dossiers.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  max-width: 960px;
+  gap: var(--space-5);
+  max-width: var(--container-app);
+  min-width: 0;
 }
 
+// Lien « ← Dossiers » : zone cliquable de 44 px de haut.
 .retour {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--target-min);
   color: $or;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+
+  &:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
 }
 
 .entete {
@@ -28,15 +39,15 @@ $gris: #42526b;
 
 h1 {
   margin: 0;
-  font-family: 'Playfair Display', Inter, sans-serif;
-  font-size: 30px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-2xl);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .sous-titre {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -51,42 +62,73 @@ h1 {
 .etat {
   padding: 5px 12px;
   border-radius: 999px;
-  background: #e8eef8;
-  color: #1e293b;
-  font-size: 13px;
-  font-weight: 600;
+  background: var(--color-tint);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 
   &--invite {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   &--actif {
-    background: #e8f3ea;
-    color: #1e5b2c;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 }
 
 .onglets {
+  position: sticky;
+  top: 60px; // sous la barre mobile (44 px + 2 × 8 px)
+  z-index: 10;
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
+  // Téléphone : les onglets glissent au doigt, sans barre de défilement visible.
+  overflow-x: auto;
   border-bottom: 1px solid $bord;
+  background: var(--color-bg);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  // Tablette et ordinateur : tous les onglets visibles, sur deux lignes si la place manque.
+  @media (min-width: 768px) {
+    flex-wrap: wrap;
+    gap: 0;
+    overflow-x: visible;
+  }
+
+  @media (min-width: 1024px) {
+    top: 0;
+  }
 }
 
 .onglet {
-  padding: 10px 16px;
+  flex: 0 0 auto;
+  min-height: var(--target-min);
+  padding: 10px 14px;
+  white-space: nowrap;
+
+  // Grand écran : les 9 onglets tiennent sur une seule ligne (960 px).
+  @media (min-width: 1024px) {
+    padding-inline: var(--space-2);
+  }
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   color: $gris;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
+  // Onglet actif : bleu + soulignement épais (pas seulement la couleur).
   &[aria-selected='true'] {
     border-bottom-color: $or;
-    color: $encre;
+    color: $or;
   }
 
   &:hover {
@@ -95,7 +137,8 @@ h1 {
 }
 
 .carte {
-  padding: 18px;
+  min-width: 0;
+  padding: var(--space-4);
   background: $creme;
   border: 1px solid $bord;
   border-radius: 16px;
@@ -109,7 +152,7 @@ h1 {
 .alerte {
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }
