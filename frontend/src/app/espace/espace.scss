@@ -1,112 +1,342 @@
 // Maquettes « Liste des dossiers » et « Session expirée ».
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
 
 :host {
   display: block;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
   color: $encre;
 }
 
 .espace {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   min-height: 100vh;
-  background: #f1f5fb;
+  min-height: 100dvh;
+  background: var(--color-bg);
+
+  // Grand écran : menu fixe à gauche, contenu à droite.
+  @media (min-width: 1024px) {
+    flex-direction: row;
+  }
+}
+
+// Lien d'évitement : invisible tant qu'il n'a pas le focus clavier.
+.lien-evitement {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 700;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+// Barre du haut, mobile et tablette uniquement.
+.barre-mobile {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-ink);
+  color: $creme;
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+
+  &__bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-md);
+    background: var(--color-ink-raised);
+    color: $creme;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--color-accent-light);
+    }
+  }
 }
 
 .menu {
-  display: flex;
-  flex: 1 1 240px;
+  display: none;
   flex-direction: column;
-  gap: 22px;
-  max-width: 100%;
-  padding: 20px 14px;
-  // Photo de gratte-ciel (même que la page d'accueil) sous un voile bleu
-  // foncé, pour que le texte blanc reste lisible.
-  background:
-    linear-gradient(180deg, rgba(11, 27, 58, 0.82) 0%, rgba(11, 27, 58, 0.9) 100%),
-    url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+  // Menu sobre, façon logiciel SaaS : marine uni comme la maquette (plus de photo), léger dégradé
+  // vers le bas et filet à droite pour détacher le menu du contenu.
+  background: linear-gradient(180deg, var(--color-ink) 0%, color-mix(in srgb, var(--color-ink) 92%, var(--color-ink-raised)) 100%);
+  border-right: 1px solid var(--color-ink-border);
   color: $creme;
+  scrollbar-color: var(--color-ink-border) transparent;
+  scrollbar-width: thin;
+
+  // Mobile : le menu se déplie sous la barre du haut.
+  &--ouvert {
+    display: flex;
+    animation: menu-ouverture var(--duration-base) var(--ease);
+  }
+
+  // Grand écran : toujours visible, fixe pendant le défilement du contenu.
+  @media (min-width: 1024px) {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex: 0 0 264px;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    animation: none;
+  }
 
   &__brand {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 6px;
-    font-family: 'Playfair Display', Inter, sans-serif;
-    font-size: 19px;
+    padding: 0 var(--space-2);
+    font-family: var(--font-title);
+    font-size: var(--font-size-lg);
     font-weight: 800;
+
+    // Le logo du menu est déjà dans la barre mobile : affiché seulement sur grand écran.
+    &--large {
+      display: none;
+      min-height: var(--target-min);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--color-ink-border);
+      letter-spacing: -0.01em;
+
+      @media (min-width: 1024px) {
+        display: flex;
+      }
+    }
   }
 
   &__liens {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 14px;
+    gap: 2px;
+    font-size: var(--font-size-sm);
 
     a {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      color: #b8c6da;
+      gap: var(--space-3);
+      min-height: var(--target-min);
+      padding: 0 var(--space-3);
+      border-radius: var(--radius-sm);
+      color: var(--color-text-on-dark);
+      font-weight: 500;
       text-decoration: none;
 
+      svg {
+        flex-shrink: 0;
+        opacity: 0.75;
+        transition: opacity var(--duration-fast) var(--ease);
+      }
+
+      &:hover {
+        background: var(--color-ink-raised);
+        color: $creme;
+
+        svg {
+          opacity: 1;
+        }
+      }
+
+      // Page active : fond bleu (maquette), texte en gras et aria-current="page" (pas seulement la couleur).
       &.actif {
         background: $or;
+        box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 40%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-surface) 12%, transparent);
         color: $creme;
-        font-weight: 600;
+        font-weight: 700;
+
+        svg {
+          opacity: 1;
+        }
       }
     }
   }
 
+  // Bas du menu : carte de la personne connectée, puis « Se déconnecter ».
   &__bas {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-1);
     margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid #152b56;
+    padding: var(--space-2);
+    border: 1px solid var(--color-ink-border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-ink-raised) 70%, transparent);
   }
 
   &__utilisateur {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 6px;
-    font-size: 13px;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-2);
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
 
     > span:last-child {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+    }
+
+    // Nom long : coupé proprement (« … ») au lieu de casser la carte.
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
   &__role {
-    color: #b8c6da;
+    color: var(--color-text-on-dark);
+    font-size: var(--font-size-xs);
   }
 
   &__deconnexion {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: var(--space-3);
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
     border: 0;
-    border-radius: 10px;
+    border-top: 1px solid var(--color-ink-border);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
     background: none;
-    color: #b8c6da;
+    color: var(--color-text-on-dark);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     text-align: left;
     cursor: pointer;
 
     &:hover {
-      background: #11244a;
+      background: var(--color-ink-raised);
       color: $creme;
     }
+  }
+}
+
+// Bouton « Réduire / Agrandir le menu » : grand écran seulement.
+.menu__replier {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-on-dark);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-ink-raised);
+    color: $creme;
+  }
+
+  @media (min-width: 1024px) {
+    display: inline-flex;
+  }
+}
+
+// Menu réduit en icônes (grand écran) : 72 px de large, libellés masqués à l'écran mais toujours lus
+// par les lecteurs d'écran ; le nom s'affiche en info-bulle au survol (attribut title).
+@media (min-width: 1024px) {
+  .menu {
+    transition: flex-basis var(--duration-slow) var(--ease);
+  }
+
+  .menu--replie {
+    flex-basis: 72px;
+    padding-inline: var(--space-2);
+
+    .menu__libelle {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .menu__brand--large {
+      flex-direction: column;
+      gap: var(--space-2);
+      padding-inline: 0;
+    }
+
+    .menu__replier {
+      margin-left: 0;
+    }
+
+    .menu__liens a,
+    .menu__deconnexion {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .menu__bas {
+      align-items: center;
+      padding: var(--space-1);
+    }
+
+    .menu__utilisateur {
+      padding: var(--space-1);
+    }
+
+    .menu__deconnexion {
+      width: 100%;
+    }
+
+    .entreprises__titre,
+    .entreprises__nom,
+    .entreprises__choisie > svg {
+      display: none;
+    }
+
+    .entreprises__choisie {
+      justify-content: center;
+      padding: var(--space-2) 0;
+    }
+  }
+}
+
+@keyframes menu-ouverture {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -118,8 +348,8 @@ $or: #1d4ed8;
 
   &__titre {
     padding: 0 4px;
-    color: #8fa0ba;
-    font-size: 11px;
+    color: var(--color-text-on-dark);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -131,9 +361,9 @@ $or: #1d4ed8;
     gap: 10px;
     width: 100%;
     padding: 8px 10px;
-    border: 1px solid #93c5fd;
+    border: 1px solid var(--color-accent-light);
     border-radius: 10px;
-    background: #11244a;
+    background: var(--color-ink-raised);
     color: $creme;
     font: inherit;
     text-align: left;
@@ -142,8 +372,8 @@ $or: #1d4ed8;
 
   &__nom {
     flex: 1 1 auto;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
     line-height: 1.25;
   }
 
@@ -155,13 +385,14 @@ $or: #1d4ed8;
     padding: 6px;
     border-radius: 12px;
     background: $creme;
-    box-shadow: 0 16px 40px rgba(11, 27, 58, 0.35);
+    box-shadow: 0 16px 40px color-mix(in srgb, var(--color-ink) 35%, transparent);
     list-style: none;
 
     li {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-height: var(--target-min);
       padding: 9px 10px;
       border-radius: 8px;
       cursor: pointer;
@@ -169,7 +400,7 @@ $or: #1d4ed8;
       &.choisie,
       &:hover,
       &:focus-visible {
-        background: #ebf1f9;
+        background: var(--color-tint);
       }
     }
   }
@@ -182,13 +413,13 @@ $or: #1d4ed8;
 
   &__option {
     color: $encre;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
   }
 
   &__siren {
-    color: #42526b;
-    font-size: 12px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
   }
 
   &__coche {
@@ -205,37 +436,47 @@ $or: #1d4ed8;
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 800;
 
   &--orange {
-    background: #fdead7;
-    color: #9a3412;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   &--bleue {
-    background: #e7ecf5;
-    color: #2b4c7e;
+    background: var(--color-tint);
+    color: var(--color-primary-hover);
   }
 }
 
 .avatar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #ebf1f9;
-  color: #1e40af;
-  font-size: 13px;
+  box-shadow: 0 0 0 2px var(--color-ink-border);
+  background: var(--color-tint);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-sm);
   font-weight: 700;
 }
 
 .contenu {
-  flex: 999 1 640px;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 32px;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+
+  &:focus {
+    outline: none;
+  }
+
+  @media (min-width: 768px) {
+    padding: var(--space-6);
+  }
 }
 
 .voile {
@@ -245,7 +486,7 @@ $or: #1d4ed8;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(11, 27, 58, 0.55);
+  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
 }
 
 .dialogue {
@@ -258,7 +499,7 @@ $or: #1d4ed8;
   padding: 32px;
   border-radius: 20px;
   background: $creme;
-  box-shadow: 0 24px 64px rgba(11, 27, 58, 0.3);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--color-ink) 30%, transparent);
   text-align: center;
 
   &__minuteur {
@@ -268,25 +509,25 @@ $or: #1d4ed8;
     width: 84px;
     height: 84px;
     border-radius: 50%;
-    background: #fff1db;
-    color: #7a4100;
-    font-family: 'Playfair Display', Inter, sans-serif;
-    font-size: 24px;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+    font-family: var(--font-title);
+    font-size: var(--font-size-xl);
     font-weight: 800;
   }
 
   h2 {
     margin: 0;
-    font-family: 'Playfair Display', Inter, sans-serif;
-    font-size: 22px;
+    font-family: var(--font-title);
+    font-size: var(--font-size-xl);
     font-weight: 800;
   }
 
   p {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
-    color: #3b4a63;
+    color: var(--color-text-body);
   }
 
   &__actions {
@@ -306,12 +547,12 @@ $or: #1d4ed8;
   background: $or;
   color: $creme;
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: 700;
   cursor: pointer;
 
   &--clair {
-    border: 1px solid #cbd6e6;
+    border: 1px solid var(--color-input-border);
     background: transparent;
     color: $encre;
   }

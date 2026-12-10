@@ -1,10 +1,10 @@
 // US-47 Onglet Écritures : mêmes couleurs que la maquette « Dossier – Écritures (journal) ».
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$champ: #cbd6e6;
-$gris: #42526b;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$champ: var(--color-input-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -14,20 +14,20 @@ $gris: #42526b;
 
 h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
   color: $encre;
 }
 
 h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   color: $encre;
 }
 
 .muted {
   margin: 0;
   color: $gris;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
@@ -66,7 +66,7 @@ h3 {
 
   .filtre-libelle {
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   select,
@@ -74,10 +74,10 @@ h3 {
     padding: 9px 12px;
     border: 1px solid $champ;
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface);
     color: $encre;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 
   input {
@@ -92,7 +92,7 @@ h3 {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -108,25 +108,25 @@ td {
 }
 
 thead tr {
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
   color: $gris;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 tbody tr,
 tfoot tr {
-  border-top: 1px solid #e3eaf4;
+  border-top: 1px solid var(--color-tint);
 }
 
 tbody.selectionnee {
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
 }
 
 tfoot {
   font-weight: 700;
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
 }
 
 .nombre {
@@ -135,12 +135,12 @@ tfoot {
 }
 
 .compte {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .modifiee {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .action {
@@ -156,15 +156,15 @@ tfoot {
 .marque {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #e8eef8;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--color-tint);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   white-space: nowrap;
 
   &--ouverte {
-    background: #ebf1f9;
-    color: #1e40af;
+    background: var(--color-tint);
+    color: var(--color-primary-hover);
   }
 }
 
@@ -174,8 +174,8 @@ tfoot {
   background: none;
   color: $or;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -206,13 +206,13 @@ tbody tr.edition > td {
     padding: 9px 11px;
     border: 1px solid $champ;
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface);
     color: $encre;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 
     &:disabled {
-      background: #eef2f7;
+      background: var(--color-bg);
       color: $gris;
     }
   }
@@ -230,8 +230,8 @@ tbody tr.edition > td {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 }
 
 .actions {
@@ -247,7 +247,7 @@ tbody tr.edition > td {
   background: $or;
   color: $creme;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &--secondaire {
@@ -266,9 +266,9 @@ tbody tr.edition > td {
   margin: 0;
   padding: 11px 14px;
   border-radius: 10px;
-  background: #feeceb;
-  color: #a11d13;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
@@ -276,7 +276,7 @@ tbody tr.edition > td {
   margin: 0;
   padding: 11px 14px;
   border-radius: 10px;
-  background: #e3f5ea;
-  color: #116035;
-  font-size: 14px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 }

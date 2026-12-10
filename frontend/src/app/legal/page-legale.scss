@@ -1,12 +1,11 @@
-$ink: #0b1b3a;
-$muted: #42526b;
-$or: #1d4ed8;
-$or-fonce: #1e40af;
-$fond: #f1f5fb;
-$carte: #fcfdff;
-$bordure: #dbe4f0;
-$filet: #e8eef8;
-$serif: 'Playfair Display', Georgia, serif;
+$ink: var(--color-ink);
+$muted: var(--color-text-muted);
+$or: var(--color-primary);
+$or-fonce: var(--color-primary-hover);
+$fond: var(--color-bg);
+$carte: var(--color-surface);
+$bordure: var(--color-border);
+$filet: var(--color-tint);
 
 :host {
   display: flex;
@@ -14,7 +13,7 @@ $serif: 'Playfair Display', Georgia, serif;
   min-height: 100vh;
   background: $fond;
   color: $ink;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
 }
 
 a {
@@ -50,8 +49,8 @@ a {
     border: 1px solid $bordure;
     border-radius: 999px;
     color: $ink;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
 
     &:hover {
       border-color: $or;
@@ -65,8 +64,8 @@ a {
   align-items: center;
   gap: 10px;
   color: $ink;
-  font-family: $serif;
-  font-size: 21px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-lg);
   font-weight: 800;
 
   &:hover {
@@ -93,8 +92,8 @@ main {
   border-radius: 999px;
   background: $carte;
   color: $muted;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 
   &:hover {
     color: $ink;
@@ -117,7 +116,7 @@ main {
   background: $carte;
   border: 1px solid $bordure;
   border-radius: 18px;
-  box-shadow: 0 10px 30px rgba(11, 27, 58, 0.05);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-ink) 5%, transparent);
 
   @media (max-width: 600px) {
     padding: 24px 20px;
@@ -126,7 +125,7 @@ main {
 
 .surtitre {
   color: $or;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -134,8 +133,8 @@ main {
 
 h1 {
   margin: 0;
-  font-family: $serif;
-  font-size: 34px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -146,7 +145,7 @@ h1 {
   border-radius: 999px;
   background: $fond;
   color: $muted;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .sommaire {
@@ -162,7 +161,7 @@ h1 {
 
   li {
     counter-increment: sommaire;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
 
     &::before {
       content: counter(sommaire) '. ';
@@ -191,22 +190,22 @@ h1 {
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: #eaf0f9;
+    background: var(--color-tint);
     color: $or;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     font-weight: 700;
   }
 
   h2 {
     margin: 3px 0 6px;
-    font-size: 16px;
+    font-size: var(--font-size-md);
     font-weight: 700;
   }
 
   p {
     margin: 0;
     color: $muted;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     line-height: 1.6;
   }
 }
@@ -214,14 +213,14 @@ h1 {
 .retour {
   align-self: flex-start;
   margin-top: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 }
 
 .pied {
   border-top: 1px solid $bordure;
   color: $muted;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
   &__inner {
     display: flex;

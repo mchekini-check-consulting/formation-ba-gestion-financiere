@@ -71,10 +71,16 @@ export class CreerCompte {
 
   protected readonly cabinet = signal<CabinetCree | null>(null);
 
-  protected readonly erreurs = computed<Erreurs>(() => ({
-    ...(this.envoye() ? erreursFormulaire(this.valeurs()) : {}),
-    ...this.erreursServeur(),
-  }));
+  /** Validation en direct : champs remplis puis quittés ; leur erreur s'affiche sans attendre l'envoi. */
+  private readonly quittes = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly erreurs = computed<Erreurs>(() => {
+    const toutes = erreursFormulaire(this.valeurs());
+    const visibles = this.envoye()
+      ? toutes
+      : Object.fromEntries(Object.entries(toutes).filter(([champ]) => this.quittes().has(champ)));
+    return { ...visibles, ...this.erreursServeur() };
+  });
   protected readonly regles = computed(() => evaluerRegles(this.valeurs().motDePasse));
   /** RG2 : le nombre de dossiers prévus affiche la tranche et le prix mensuel. */
   protected readonly tranche = computed(() => trancheDe(this.valeurs().nombreDossiers ?? 0));
@@ -95,6 +101,15 @@ export class CreerCompte {
 
   protected erreur(champ: Champ): string | undefined {
     return this.erreurs()[champ];
+  }
+
+  /** Sortie d'un champ déjà saisi : ses erreurs sont désormais affichées en direct. */
+  protected quitterChamp(evenement: FocusEvent): void {
+    const champ = (evenement.target as HTMLElement | null)?.getAttribute('formcontrolname');
+    const controle = champ ? this.form.get(champ) : null;
+    if (champ && controle?.dirty && !this.quittes().has(champ)) {
+      this.quittes.update((quittes) => new Set([...quittes, champ]));
+    }
   }
 
   protected basculerMotDePasse(): void {

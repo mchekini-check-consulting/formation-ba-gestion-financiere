@@ -1,7 +1,7 @@
 // US-08 Activer son compte : même mise en page que « Nouveau mot de passe » (US-06).
 @use '../auth-page';
 
-$or: #1d4ed8;
+$or: var(--color-primary);
 
 .aside--top {
   justify-content: flex-start;
@@ -13,8 +13,8 @@ $or: #1d4ed8;
 
   h1 {
     margin: 0;
-    font-family: 'Playfair Display', Inter, sans-serif;
-    font-size: 28px;
+    font-family: var(--font-title);
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: -0.02em;
   }
@@ -28,7 +28,7 @@ $or: #1d4ed8;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 
   input {
     width: 18px;

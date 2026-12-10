@@ -81,6 +81,7 @@
     @if (liste.length === 0) {
       <p class="vide">{{ vide() }}</p>
     } @else {
+      <div class="cadre-defilant">
       <table>
         <thead>
           <tr>
@@ -123,8 +124,15 @@
           }
         </tbody>
       </table>
+      </div>
     }
   } @else {
-    <p class="muted">Chargement…</p>
+    <!-- Chargement : squelette (même encombrement que la liste, pas de saut de page). -->
+    <div class="squelette" role="status" aria-busy="true">
+      <span class="sr-only">Chargement…</span>
+      @for (n of [1, 2, 3, 4]; track n) {
+        <span class="squelette__ligne" aria-hidden="true"></span>
+      }
+    </div>
   }
 </section>

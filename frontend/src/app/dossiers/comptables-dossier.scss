@@ -1,9 +1,9 @@
 // US-20 Comptables du dossier : mêmes couleurs que l'en-tête du dossier.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -19,7 +19,7 @@ $gris: #42526b;
 }
 
 .comptables {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -36,15 +36,15 @@ $gris: #42526b;
 
   legend {
     padding: 0 4px;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
   }
 
   label {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 }
 
@@ -60,10 +60,10 @@ $gris: #42526b;
   border: 0;
   border-radius: 10px;
   background: $encre;
-  color: #fff;
+  color: var(--color-surface);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -72,20 +72,30 @@ $gris: #42526b;
   }
 }
 
+// « Attribuer » : zone cliquable de 44 × 44 px minimum (WCAG 2.5.8), sans changer l'aspect de lien.
 .lien {
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
   border: 0;
+  border-radius: var(--radius-sm);
   background: none;
   color: $or;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
+
+  &:hover {
+    background: var(--color-tint);
+  }
 }
 
 .muted {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -93,7 +103,7 @@ $gris: #42526b;
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 13px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }

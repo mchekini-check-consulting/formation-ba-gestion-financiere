@@ -1,22 +1,22 @@
 // Maquette « Pointéo – Connexion ».
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$or-fonce: #1e40af;
-$gris: #42526b;
-$bordure: #cbd6e6;
-$rouge: #a11d13;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$or-fonce: var(--color-primary-hover);
+$gris: var(--color-text-muted);
+$bordure: var(--color-input-border);
+$rouge: var(--color-error);
 
 :host {
   display: block;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
   color: $encre;
   background: $creme;
 }
 
 a {
   color: $or;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 
   &:hover {
@@ -40,7 +40,7 @@ a {
   // Photo de gratte-ciel (même que la page d'accueil) sous un voile bleu
   // foncé, pour que le texte blanc reste lisible.
   background:
-    linear-gradient(180deg, rgba(11, 27, 58, 0.82) 0%, rgba(11, 27, 58, 0.9) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 82%, transparent) 0%, color-mix(in srgb, var(--color-ink) 90%, transparent) 100%),
     url('/landing/gratte-ciel.jpg') center / cover no-repeat;
   color: $creme;
 
@@ -52,8 +52,8 @@ a {
 
     h2 {
       margin: 0;
-      font-family: 'Playfair Display', Inter, sans-serif;
-      font-size: 34px;
+      font-family: var(--font-title);
+      font-size: var(--font-size-2xl);
       line-height: 1.15;
       font-weight: 800;
       letter-spacing: -0.02em;
@@ -66,8 +66,8 @@ a {
       margin: 0;
       padding: 0;
       list-style: none;
-      font-size: 15px;
-      color: #b8c6da;
+      font-size: var(--font-size-md);
+      color: var(--color-text-on-dark);
     }
 
     li {
@@ -75,14 +75,14 @@ a {
       gap: 10px;
 
       span {
-        color: #93c5fd;
+        color: var(--color-accent-light);
       }
     }
   }
 
   &__note {
-    font-size: 13px;
-    color: #b8c6da;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-on-dark);
   }
 }
 
@@ -91,9 +91,9 @@ a {
   align-items: center;
   gap: 10px;
   color: $creme;
-  font-family: 'Playfair Display', Inter, sans-serif;
+  font-family: var(--font-title);
   font-weight: 800;
-  font-size: 21px;
+  font-size: var(--font-size-lg);
 
   &:hover {
     color: $creme;
@@ -123,15 +123,15 @@ a {
 
     h1 {
       margin: 0;
-      font-family: 'Playfair Display', Inter, sans-serif;
-      font-size: 30px;
+      font-family: var(--font-title);
+      font-size: var(--font-size-2xl);
       font-weight: 800;
       letter-spacing: -0.02em;
     }
 
     p {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--font-size-md);
       color: $gris;
     }
   }
@@ -143,9 +143,9 @@ a {
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #feeceb;
-  color: #8f1d14;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }
 
 .field {
@@ -154,9 +154,9 @@ a {
   gap: 6px;
 
   label {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1e293b;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--color-text);
   }
 
   &__label-row {
@@ -165,12 +165,12 @@ a {
     align-items: baseline;
 
     a {
-      font-size: 14px;
+      font-size: var(--font-size-sm);
     }
   }
 
   &__error {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: $rouge;
   }
 
@@ -179,8 +179,22 @@ a {
     border: 1px solid $bordure;
     border-radius: 10px;
     font: inherit;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     color: $encre;
+
+    // États survol / focus / désactivé (le contour de focus clavier vient des styles globaux).
+    &:hover {
+      border-color: var(--color-text-muted);
+    }
+
+    &:focus-visible {
+      border-color: $or;
+    }
+
+    &:disabled {
+      background: var(--color-surface-soft);
+      color: var(--color-text-muted);
+    }
 
     &.invalid {
       border: 1.5px solid $rouge;
@@ -195,6 +209,11 @@ a {
   padding-right: 4px;
   border: 1px solid $bordure;
   border-radius: 10px;
+  transition: border-color var(--duration-fast) var(--ease);
+
+  &:hover {
+    border-color: var(--color-text-muted);
+  }
 
   &.invalid {
     border: 1.5px solid $rouge;
@@ -208,7 +227,7 @@ a {
     border-radius: 10px;
     background: transparent;
     font: inherit;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     color: $encre;
   }
 
@@ -232,8 +251,8 @@ a {
   background: $or;
   color: $creme;
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: 700;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -241,19 +260,19 @@ a {
   }
 
   &:disabled {
-    background: #c3d0e2;
+    background: var(--color-text-on-dark);
     cursor: wait;
   }
 }
 
 .hint {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $gris;
   text-align: center;
 
   &--strong {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 }
 
@@ -261,17 +280,17 @@ a {
 
 .alert {
   &--avertissement {
-    background: #fff1db;
-    color: #6b3a00;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   &--succes {
-    background: #e3f5ea;
-    color: #0f5132;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 
   &--neutre {
-    background: #e8eef8;
+    background: var(--color-tint);
     color: $encre;
   }
 
@@ -281,11 +300,11 @@ a {
 }
 
 .back {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .etape {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: $or;
   text-transform: uppercase;
@@ -316,7 +335,7 @@ a {
     border: 1px solid $bordure;
     border-radius: 12px;
     font: inherit;
-    font-size: 26px;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     text-align: center;
     color: $encre;
@@ -324,7 +343,7 @@ a {
     &:focus {
       outline: none;
       border: 2px solid $or;
-      box-shadow: 0 0 0 4px #ebf1f9;
+      box-shadow: 0 0 0 4px var(--color-tint);
     }
   }
 }
@@ -333,7 +352,7 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: $gris;
 
   button {
@@ -342,7 +361,7 @@ a {
     background: none;
     color: $or;
     font: inherit;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
   }
 }
@@ -369,9 +388,9 @@ a {
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid #172f5c;
+    border: 1px solid var(--color-ink-raised);
     border-radius: 50%;
-    background: #0e1f42;
+    background: var(--color-ink-raised);
     font-weight: 700;
 
     &--actif {
@@ -386,13 +405,13 @@ a {
     gap: 4px;
 
     strong {
-      font-size: 16px;
+      font-size: var(--font-size-md);
     }
 
     span {
-      font-size: 14px;
+      font-size: var(--font-size-sm);
       line-height: 1.5;
-      color: #b8c6da;
+      color: var(--color-text-on-dark);
     }
   }
 }
@@ -405,7 +424,7 @@ a {
     flex: 1;
     height: 5px;
     border-radius: 3px;
-    background: #dbe4f0;
+    background: var(--color-border);
 
     &.on {
       background: $or;
@@ -420,10 +439,10 @@ a {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
   .ok {
-    color: #116035;
+    color: var(--color-success);
   }
 
   .ko {

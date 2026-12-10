@@ -1,8 +1,8 @@
 // US-56 Écritures générées : mêmes couleurs et composants que la fiche facture.
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 .ecritures {
   display: flex;
@@ -23,7 +23,7 @@ $gris: #42526b;
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
   }
 }
@@ -31,25 +31,25 @@ $gris: #42526b;
 .marque {
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   white-space: nowrap;
 
   &--exportee {
-    background: #e8eef8;
-    color: #1e293b;
+    background: var(--color-tint);
+    color: var(--color-text);
   }
 
   &--a-regenerer {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 }
 
 .muted {
   margin: 0;
   color: $gris;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
@@ -60,7 +60,7 @@ $gris: #42526b;
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,16 +72,16 @@ td {
 }
 
 thead tr {
-  background: #f7f9fd;
+  background: var(--color-surface-soft);
   color: $gris;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 tbody tr,
 tfoot tr {
-  border-top: 1px solid #e3eaf4;
+  border-top: 1px solid var(--color-tint);
 }
 
 tfoot {
@@ -95,12 +95,12 @@ tfoot {
 
 .compte {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .libelle-compte {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .actions {
@@ -117,7 +117,7 @@ tfoot {
   background: $or;
   color: $creme;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &--secondaire {
@@ -136,7 +136,7 @@ tfoot {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }

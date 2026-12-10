@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { LIBELLES_STATUT_MODULE, Module, ModuleService } from './module.service';
 
 /** US-18 RG2 : message affiché au clic sur un module. */
@@ -16,6 +16,10 @@ export class ModulesMenu implements OnInit {
   /** RG2 : module cliqué, dont le message est affiché. */
   protected readonly choisi = signal<Module | null>(null);
   protected readonly messageProchainement = MESSAGE_PROCHAINEMENT;
+  /** Menu de gauche réduit en icônes : seuls les pictogrammes des modules restent visibles. */
+  readonly replie = input(false);
+  /** Clic sur un module, menu réduit : le menu se rouvre pour afficher le message lisiblement. */
+  readonly deplier = output<void>();
 
   ngOnInit(): void {
     // Liste indisponible : le menu reste utilisable, sans la rubrique Modules.
@@ -26,6 +30,11 @@ export class ModulesMenu implements OnInit {
   }
 
   ouvrir(module: Module): void {
+    if (this.replie()) {
+      this.deplier.emit();
+      this.choisi.set(module);
+      return;
+    }
     this.choisi.set(this.choisi()?.code === module.code ? null : module);
   }
 

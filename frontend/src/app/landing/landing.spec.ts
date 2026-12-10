@@ -51,6 +51,23 @@ describe('Landing', () => {
     expect(header.querySelector('a[href="/creer-compte"]')?.textContent).toContain('Créer un compte');
   });
 
+  it('mobile : le bouton « Menu » déplie la navigation, un choix la replie ; lien Contact dans le pied de page', async () => {
+    await render();
+    const bouton = compiled.querySelector<HTMLButtonElement>('.nav-bouton')!;
+    const nav = compiled.querySelector('#navigation-principale')!;
+    expect(bouton.getAttribute('aria-expanded')).toBe('false');
+    bouton.click();
+    await fixture.whenStable();
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList).toContain('nav--ouverte');
+    nav.querySelector<HTMLAnchorElement>('a[href="#tarifs"]')!.click();
+    await fixture.whenStable();
+    expect(nav.classList).not.toContain('nav--ouverte');
+
+    const contact = [...compiled.querySelectorAll<HTMLAnchorElement>('.footer a')].find((a) => a.textContent === 'Contact');
+    expect(contact?.getAttribute('href')).toBe('/mentions-legales#rubrique-3');
+  });
+
   it('should open the cabinets tab by default, with a badge on what is not delivered', async () => {
     await render();
     expect(compiled.querySelectorAll('.tile').length).toBe(6);

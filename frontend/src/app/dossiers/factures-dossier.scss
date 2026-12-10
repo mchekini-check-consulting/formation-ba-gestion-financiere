@@ -1,7 +1,7 @@
 // US-12 Factures d'un dossier : mêmes couleurs que la liste des dossiers.
-$encre: #0b1b3a;
-$or: #1d4ed8;
-$gris: #42526b;
+$encre: var(--color-ink);
+$or: var(--color-primary);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -27,20 +27,20 @@ $gris: #42526b;
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 th,
 td {
   padding: 12px 10px;
-  border-top: 1px solid #e8eef8;
+  border-top: 1px solid var(--color-tint);
   text-align: left;
 }
 
 th {
   border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
   color: $gris;
 }
@@ -48,7 +48,7 @@ th {
 .fichier {
   margin-right: 8px;
   color: $encre;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 
   &:hover {
@@ -65,21 +65,21 @@ th {
   white-space: nowrap;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #e8eef8;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--color-tint);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 
   &--nouvelle {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   // US-53 : au moins un champ lu avec un doute ou non lu.
   &--a-verifier {
     margin-left: 6px;
-    background: #fde8e8;
-    color: #9b1c1c;
+    background: var(--color-error-bg);
+    color: var(--color-error);
   }
 }
 
@@ -87,7 +87,7 @@ th {
   margin: 0;
   padding: 24px 0;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   color: $gris;
 }
 
@@ -109,9 +109,9 @@ th {
   padding: 9px 16px;
   border-radius: 10px;
   background: $or;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &:focus-within {
@@ -134,25 +134,25 @@ th {
 }
 
 .import__aide {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
 .resultat {
   padding: 12px 14px;
   border-radius: 10px;
-  background: #e7f6ec;
-  color: #14532d;
-  font-size: 14px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 
   &--refus {
-    background: #fff4e5;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   &__message {
     margin: 0;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   &__refus,
@@ -170,61 +170,61 @@ th {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }
 
 // US-51 RG4 : pastille de couleur du statut (couleurs de la maquette).
 .pastille {
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   white-space: nowrap;
 
   &--recue {
-    background: #e8eef8;
-    color: #1e293b;
+    background: var(--color-tint);
+    color: var(--color-text);
   }
 
   &--en-cours {
-    background: #ebf1f9;
-    color: #1e40af;
+    background: var(--color-tint);
+    color: var(--color-primary-hover);
   }
 
   &--traitee {
-    background: #e3f5ea;
-    color: #116035;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 
   &--a-completer {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 
   // US-53 RG6 : statut de la lecture automatique.
   &--lecture-en-cours {
-    background: #ebf1f9;
-    color: #1e40af;
+    background: var(--color-tint);
+    color: var(--color-primary-hover);
   }
 
   &--lue {
-    background: #e3f5ea;
-    color: #116035;
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 
   &--lecture-echouee {
-    background: #fde8e8;
-    color: #9b1c1c;
+    background: var(--color-error-bg);
+    color: var(--color-error);
   }
 }
 
 .motif {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
-  color: #7a4100;
+  font-size: var(--font-size-xs);
+  color: var(--color-warning);
 }
 
 .filtres {
@@ -241,12 +241,12 @@ th {
 .changer,
 .motif-saisie {
   padding: 8px 10px;
-  border: 1px solid #cbd6e6;
+  border: 1px solid var(--color-input-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--color-surface);
   color: $encre;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .action {
@@ -261,9 +261,9 @@ th {
 }
 
 .motif-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text);
 }
 
 .boutons {
@@ -277,10 +277,10 @@ th {
   border: 0;
   border-radius: 8px;
   background: $or;
-  color: #fcfdff;
+  color: var(--color-surface);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -295,15 +295,15 @@ th {
   background: none;
   color: $or;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .erreur-statut {
   margin: 0;
-  font-size: 13px;
-  color: #8c1d18;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
 }
 
 .invisible {

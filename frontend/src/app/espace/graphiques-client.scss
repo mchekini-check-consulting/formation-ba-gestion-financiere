@@ -1,11 +1,11 @@
 // US-62 Graphiques de l'espace client : mêmes couleurs que la page Banque (US-61).
-$encre: #0b1b3a;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
-$vert: #2f7d43;
-$rouge: #c0392b;
-$rouge-fonce: #8c1d18;
+$encre: var(--color-ink);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
+$vert: var(--color-success);
+$rouge: var(--color-error);
+$rouge-fonce: var(--color-error);
 
 :host {
   display: block;
@@ -27,7 +27,7 @@ $rouge-fonce: #8c1d18;
 
 h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   font-weight: 700;
   color: $encre;
 }
@@ -41,17 +41,17 @@ h2 {
   padding: 6px 12px;
   border: 1px solid $bord;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-surface);
   color: $gris;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &[aria-pressed='true'] {
     border-color: $or;
     background: $or;
-    color: #fff;
+    color: var(--color-surface);
   }
 }
 
@@ -70,11 +70,11 @@ h2 {
   padding: 14px 16px;
   border: 1px solid $bord;
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 figcaption {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 700;
   color: $gris;
   text-transform: uppercase;
@@ -85,7 +85,7 @@ figcaption {
   display: flex;
   gap: 16px;
   margin: 6px 0 10px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $encre;
 }
 
@@ -128,7 +128,7 @@ figcaption {
 
   &:hover,
   &--choisie {
-    background: #f3f6fb;
+    background: var(--color-bg);
   }
 
   &--choisie {
@@ -175,21 +175,21 @@ figcaption {
   padding: 4px 8px;
   border-radius: 6px;
   background: $encre;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .colonne__libelle {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: $gris;
   white-space: nowrap;
 }
 
 .total-sorties {
   margin: 6px 0 10px;
-  font-size: 22px;
+  font-size: var(--font-size-xl);
   font-weight: 800;
   color: $rouge-fonce;
 }
@@ -206,13 +206,13 @@ figcaption {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px 8px;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
   }
 }
 
 .repartition__tiers {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 700;
   color: $encre;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -226,7 +226,7 @@ figcaption {
 .repartition__jauge {
   height: 8px;
   border-radius: 999px;
-  background: #f3f6fb;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -237,7 +237,7 @@ figcaption {
 }
 
 .repartition__pourcentage {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: $gris;
 }
 
@@ -258,6 +258,6 @@ figcaption {
   margin: 0;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fdecea;
+  background: var(--color-error-bg);
   color: $rouge-fonce;
 }

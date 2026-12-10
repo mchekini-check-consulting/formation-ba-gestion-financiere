@@ -3,13 +3,19 @@
   <div class="entete">
     <span class="titre">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
-      Modules
+      <span class="libelle">Modules</span>
     </span>
     <span class="compteur" [attr.aria-label]="liste().length + ' modules à venir'">{{ liste().length }}</span>
   </div>
   <div class="liste">
     @for (m of liste(); track m.code) {
-      <button type="button" class="module" [attr.aria-pressed]="choisi()?.code === m.code" (click)="ouvrir(m)">
+      <button
+        type="button"
+        class="module"
+        [attr.aria-pressed]="choisi()?.code === m.code"
+        [attr.title]="replie() ? m.nom + ' · ' + libelle(m) : null"
+        (click)="ouvrir(m)"
+      >
         <span class="icone" aria-hidden="true">
           @switch (m.code) {
             @case ('SYNCHRONISATION_BANCAIRE') {
@@ -33,7 +39,7 @@
     }
   </div>
   <!-- RG2 : clic sur un module -->
-  @if (choisi(); as m) {
+  @if (!replie() && choisi(); as m) {
     <p class="message" role="status">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
       <span><strong>{{ m.nom }}</strong> : {{ messageProchainement }}</span>

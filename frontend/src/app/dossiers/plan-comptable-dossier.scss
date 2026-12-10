@@ -1,12 +1,12 @@
 // US-41 Onglet Plan comptable : mêmes couleurs que l'onglet Banque.
-$encre: #0b1b3a;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
-$vert: #1e5b2c;
-$vert-fond: #e8f3ea;
-$rouge: #8c1d18;
-$rouge-fond: #fdecea;
+$encre: var(--color-ink);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
+$vert: var(--color-success);
+$vert-fond: var(--color-success-bg);
+$rouge: var(--color-error);
+$rouge-fond: var(--color-error-bg);
 
 :host {
   display: flex;
@@ -16,7 +16,7 @@ $rouge-fond: #fdecea;
 
 h2 {
   margin: 0 0 10px;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   color: $encre;
 }
 
@@ -34,8 +34,8 @@ h2 {
     padding: 8px 12px;
     border: 1px solid $bord;
     border-radius: 999px;
-    background: #fff;
-    font-size: 13px;
+    background: var(--color-surface);
+    font-size: var(--font-size-sm);
   }
 
   .categorie {
@@ -61,8 +61,8 @@ h2 {
   flex-direction: column;
   gap: 4px;
   min-width: 160px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   color: $gris;
 
   &--libelle {
@@ -75,20 +75,20 @@ h2 {
     border: 1px solid $bord;
     border-radius: 10px;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     font-weight: 400;
     color: $encre;
 
     &[aria-invalid='true'] {
-      border-color: #b3261e;
+      border-color: var(--color-error);
     }
   }
 }
 
 .erreur {
   font-weight: 400;
-  font-size: 13px;
-  color: #b3261e;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
 }
 
 .bouton {
@@ -97,9 +97,9 @@ h2 {
   border: 0;
   border-radius: 10px;
   background: $or;
-  color: #fff;
+  color: var(--color-surface);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -110,7 +110,7 @@ h2 {
 
 .aide {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -135,26 +135,26 @@ h2 {
   border: 1px solid $bord;
   border-radius: 10px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 th,
 td {
   padding: 10px;
-  border-top: 1px solid #e8eef8;
+  border-top: 1px solid var(--color-tint);
   text-align: left;
 }
 
 th {
   border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
   color: $gris;
 }
@@ -166,10 +166,10 @@ th {
 .badge {
   padding: 3px 10px;
   border-radius: 999px;
-  background: #eef2f8;
+  background: var(--color-bg);
   color: $gris;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 
   &--actif {
     background: $vert-fond;
@@ -188,8 +188,8 @@ th {
   background: none;
   color: $or;
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &--danger {
@@ -223,7 +223,7 @@ th {
   border-radius: 10px;
   background: $rouge-fond;
   color: $rouge;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .confirmation {
@@ -232,5 +232,5 @@ th {
   border-radius: 10px;
   background: $vert-fond;
   color: $vert;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }

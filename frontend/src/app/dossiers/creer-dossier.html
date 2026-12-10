@@ -4,7 +4,7 @@
 
 <section class="carte" aria-labelledby="titre-client">
   <h2 id="titre-client">Nouveau client</h2>
-  <form [formGroup]="formulaire" (ngSubmit)="creer()" novalidate>
+  <form [formGroup]="formulaire" (ngSubmit)="creer()" (focusout)="verifierChamp($event)" (input)="verifierChamp($event)" novalidate>
     <div class="champs">
       <div class="champ">
         <label for="raisonSociale">Raison sociale</label>

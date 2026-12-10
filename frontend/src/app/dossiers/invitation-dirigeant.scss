@@ -1,9 +1,9 @@
 // US-14 Inviter le dirigeant : mêmes couleurs et champs que l'écran Équipe.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 :host {
   display: flex;
@@ -19,8 +19,8 @@ $gris: #42526b;
   background: $or;
   color: $creme;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   cursor: pointer;
 
   &--secondaire {
@@ -45,12 +45,12 @@ $gris: #42526b;
 
 h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
 }
 
 .aide {
   margin: 4px 0 16px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: $gris;
 }
 
@@ -64,29 +64,29 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 
   label {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   input {
     padding: 11px 12px;
-    border: 1px solid #cbd6e6;
+    border: 1px solid var(--color-input-border);
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface);
     font: inherit;
     color: $encre;
 
     &[aria-invalid='true'] {
-      border-color: #b3261e;
+      border-color: var(--color-error);
     }
   }
 }
 
 .erreur {
-  font-size: 13px;
-  color: #b3261e;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
 }
 
 .actions {
@@ -101,7 +101,7 @@ h2 {
   background: none;
   color: $gris;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
@@ -110,19 +110,19 @@ h2 {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .alerte {
-  background: #fdecea;
-  color: #8c1d18;
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 
 .succes {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  background: #e8f3ea;
-  color: #1e5b2c;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 

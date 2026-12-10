@@ -1,11 +1,53 @@
 <div class="espace">
-  <nav aria-label="Menu principal" class="menu">
-    <div class="menu__brand">
+  <!-- Accessibilité : passer directement au contenu au clavier. -->
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <!-- Mobile et tablette (< 1024 px) : barre du haut et menu repliable. -->
+  <header class="barre-mobile fond-sombre">
+    <span class="menu__brand">
       <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true">
-        <rect width="30" height="30" rx="9" fill="#1d4ed8"></rect>
-        <path d="M9 15.5l4.2 4.2L21.5 11" fill="none" stroke="#fcfdff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect width="30" height="30" rx="9" style="fill: var(--color-primary)"></rect>
+        <path d="M9 15.5l4.2 4.2L21.5 11" fill="none" style="stroke: var(--color-surface)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
       <span>Pointéo</span>
+    </span>
+    <button
+      type="button"
+      class="barre-mobile__bouton"
+      aria-controls="menu-principal"
+      [attr.aria-expanded]="menuOuvert()"
+      (click)="menuOuvert.set(!menuOuvert())"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        @if (menuOuvert()) {
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        } @else {
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        }
+      </svg>
+      Menu
+    </button>
+  </header>
+
+  <nav id="menu-principal" aria-label="Menu principal" class="menu fond-sombre" [class.menu--ouvert]="menuOuvert()" [class.menu--replie]="replie()" (keydown.escape)="menuOuvert.set(false)">
+    <div class="menu__brand menu__brand--large">
+      <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true">
+        <rect width="30" height="30" rx="9" style="fill: var(--color-primary)"></rect>
+        <path d="M9 15.5l4.2 4.2L21.5 11" fill="none" style="stroke: var(--color-surface)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <span class="menu__libelle">Pointéo</span>
+      <!-- Grand écran : réduire le menu à une colonne d'icônes (choix mémorisé sur ce poste). -->
+      <button
+        type="button"
+        class="menu__replier"
+        aria-controls="menu-principal"
+        [attr.aria-expanded]="!replie()"
+        [attr.aria-label]="replie() ? 'Agrandir le menu' : 'Réduire le menu'"
+        [attr.title]="replie() ? 'Agrandir le menu' : 'Réduire le menu'"
+        (click)="basculerReplie()"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path>@if (replie()) {<path d="M13 10l2 2-2 2"></path>} @else {<path d="M16 10l-2 2 2 2"></path>}</svg>
+      </button>
     </div>
 
     <!-- US-17 RG2 : sélecteur d'entreprise dès 2 entreprises (maquette « Espace client ») -->
@@ -19,7 +61,8 @@
             aria-haspopup="listbox"
             aria-labelledby="titre-entreprise entreprise-choisie"
             [attr.aria-expanded]="listeOuverte()"
-            (click)="listeOuverte.set(!listeOuverte())"
+            [attr.title]="replie() ? choisie.raisonSociale : null"
+            (click)="ouvrirSelecteur()"
           >
             <span class="pastille" [class]="teinte(espaceClient.entreprises().indexOf(choisie))">{{ initiales(choisie.raisonSociale) }}</span>
             <span class="entreprises__nom" id="entreprise-choisie">{{ choisie.raisonSociale }}</span>
@@ -55,47 +98,47 @@
 
     <div class="menu__liens">
       @if (collaborateur()) {
-        <a routerLink="/dossiers" routerLinkActive="actif" ariaCurrentWhenActive="page">
+        <a routerLink="/dossiers" [attr.title]="replie() ? 'Dossiers' : null" routerLinkActive="actif" (click)="menuOuvert.set(false)" ariaCurrentWhenActive="page">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg>
-          Dossiers
+          <span class="menu__libelle">Dossiers</span>
         </a>
         @if (utilisateur()?.administrateur) {
-          <a routerLink="/equipe" routerLinkActive="actif" ariaCurrentWhenActive="page">
+          <a routerLink="/equipe" [attr.title]="replie() ? 'Équipe' : null" routerLinkActive="actif" (click)="menuOuvert.set(false)" ariaCurrentWhenActive="page">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8M22 20v-1a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path></svg>
-            Équipe
+            <span class="menu__libelle">Équipe</span>
           </a>
         }
         <!-- US-18 : modules à venir, toujours visibles pour les collaborateurs -->
-        <app-modules-menu />
+        <app-modules-menu [replie]="replie()" (deplier)="replie.set(false)" />
       } @else {
-        <a routerLink="/espace-client" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+        <a routerLink="/espace-client" [attr.title]="replie() ? 'Mon espace' : null" routerLinkActive="actif" (click)="menuOuvert.set(false)" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>
-          Mon espace
+          <span class="menu__libelle">Mon espace</span>
         </a>
         <!-- US-61 : entrées et sorties d'argent de l'entreprise, en lecture seule -->
-        <a routerLink="/espace-client/banque" routerLinkActive="actif" ariaCurrentWhenActive="page" class="lien-banque">
+        <a routerLink="/espace-client/banque" [attr.title]="replie() ? 'Banque' : null" routerLinkActive="actif" (click)="menuOuvert.set(false)" ariaCurrentWhenActive="page" class="lien-banque">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"></path></svg>
-          Banque
+          <span class="menu__libelle">Banque</span>
         </a>
       }
     </div>
 
     <div class="menu__bas">
-      <div class="menu__utilisateur">
+      <div class="menu__utilisateur" [attr.title]="replie() ? utilisateur()?.nomAffiche : null">
         <span class="avatar">{{ initialesUtilisateur() }}</span>
-        <span>
+        <span class="menu__libelle">
           <strong data-testid="nom-utilisateur">{{ utilisateur()?.nomAffiche }}</strong>
           <span class="menu__role">{{ collaborateur() ? 'Collaborateur' : 'Dirigeant' }}</span>
         </span>
       </div>
-      <button type="button" class="menu__deconnexion" (click)="seDeconnecter()">
+      <button type="button" class="menu__deconnexion" [attr.title]="replie() ? 'Se déconnecter' : null" (click)="seDeconnecter()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3"></path></svg>
-        Se déconnecter
+        <span class="menu__libelle">Se déconnecter</span>
       </button>
     </div>
   </nav>
 
-  <main class="contenu">
+  <main id="contenu" class="contenu" tabindex="-1">
     <router-outlet />
   </main>
 

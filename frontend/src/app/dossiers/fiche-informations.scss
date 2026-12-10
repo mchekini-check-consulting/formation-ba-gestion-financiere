@@ -1,8 +1,8 @@
 // US-53, US-54 champs lus et US-55 correction : mêmes couleurs et composants que le dossier.
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
-$gris: #42526b;
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
 
 .muted {
   margin: 0;
@@ -14,9 +14,9 @@ $gris: #42526b;
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #8c1d18;
-  font-size: 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
 }
 
 .bouton {
@@ -26,7 +26,7 @@ $gris: #42526b;
   background: $or;
   color: $creme;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &--secondaire {
@@ -58,15 +58,15 @@ $gris: #42526b;
   border-radius: 16px;
 
   h2 {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
   }
 }
 
 .echec {
   margin: 0;
-  color: #9b1c1c;
-  font-weight: 600;
+  color: var(--color-error);
+  font-weight: 700;
 }
 
 .champs {
@@ -79,18 +79,18 @@ $gris: #42526b;
 .champ {
   dt {
     color: $gris;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
   }
 
   dd {
     margin: 2px 0 0;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     overflow-wrap: anywhere;
   }
 
   &--doute dd {
-    color: #9b1c1c;
+    color: var(--color-error);
   }
 }
 
@@ -98,19 +98,19 @@ $gris: #42526b;
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   white-space: nowrap;
 
   &--a-verifier {
-    background: #fde8e8;
-    color: #9b1c1c;
+    background: var(--color-error-bg);
+    color: var(--color-error);
   }
 
   &--a-renseigner {
     margin-left: 0;
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 }
 
@@ -118,13 +118,13 @@ $gris: #42526b;
 .detail-tva {
   margin-top: 16px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 
   caption {
     margin-bottom: 6px;
     color: $gris;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
     text-align: left;
   }
 
@@ -137,7 +137,7 @@ $gris: #42526b;
 
   th {
     color: $gris;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -155,15 +155,15 @@ $gris: #42526b;
 .traitee {
   padding: 2px 10px;
   border-radius: 999px;
-  background: #e3f4e8;
-  color: #1d6b38;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 }
 
 .modification {
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 // US-55 RG2 : un clic sur la valeur (ou son repère) la met en modification.
@@ -180,7 +180,7 @@ $gris: #42526b;
 
   &:hover,
   &:focus-visible {
-    background: #eef3fb;
+    background: var(--color-bg);
     outline: 1px dashed $or;
   }
 }
@@ -197,8 +197,8 @@ $gris: #42526b;
 
   label {
     color: $gris;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
   }
 
   input,

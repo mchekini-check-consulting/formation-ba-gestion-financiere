@@ -1,13 +1,13 @@
 // US-25 Bloc « Réconciliation » de la fiche facture : mêmes couleurs que l'onglet Banque.
-$encre: #0b1b3a;
-$bord: #dbe4f0;
-$gris: #42526b;
-$vert: #1e5b2c;
-$vert-fond: #e8f3ea;
-$orange: #8a4b00;
-$orange-fond: #fff3e0;
-$rouge: #8c1d18;
-$rouge-fond: #fdecea;
+$encre: var(--color-ink);
+$bord: var(--color-border);
+$gris: var(--color-text-muted);
+$vert: var(--color-success);
+$vert-fond: var(--color-success-bg);
+$orange: var(--color-warning);
+$orange-fond: var(--color-warning-bg);
+$rouge: var(--color-error);
+$rouge-fond: var(--color-error-bg);
 
 .reconciliation {
   display: flex;
@@ -16,11 +16,11 @@ $rouge-fond: #fdecea;
   padding: 16px 18px;
   border: 1px solid $bord;
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface);
 
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--font-size-md);
     color: $encre;
   }
 
@@ -38,7 +38,7 @@ $rouge-fond: #fdecea;
 
 .operation {
   color: $encre;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .montant {
@@ -49,19 +49,19 @@ $rouge-fond: #fdecea;
 
 .motif {
   color: $orange;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 }
 
 .muted {
   color: $gris;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .pastille {
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
 
   &[data-statut='RAPPROCHEE'] {

@@ -1,8 +1,8 @@
 // US-19 Équipe du cabinet : mêmes couleurs que l'espace connecté.
-$encre: #0b1b3a;
-$creme: #fcfdff;
-$or: #1d4ed8;
-$bord: #dbe4f0;
+$encre: var(--color-ink);
+$creme: var(--color-surface);
+$or: var(--color-primary);
+$bord: var(--color-border);
 
 :host {
   display: flex;
@@ -13,21 +13,21 @@ $bord: #dbe4f0;
 
 h1 {
   margin: 0;
-  font-family: 'Playfair Display', Inter, sans-serif;
-  font-size: 30px;
+  font-family: var(--font-title);
+  font-size: var(--font-size-2xl);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 h2 {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: var(--font-size-md);
 }
 
 .sous-titre {
   margin: -12px 0 0;
-  font-size: 14px;
-  color: #42526b;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .carte {
@@ -48,30 +48,30 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 
   label {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   input,
   select {
     padding: 11px 12px;
-    border: 1px solid #cbd6e6;
+    border: 1px solid var(--color-input-border);
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-surface);
     font: inherit;
     color: $encre;
 
     &[aria-invalid='true'] {
-      border-color: #b3261e;
+      border-color: var(--color-error);
     }
   }
 }
 
 .erreur {
-  font-size: 13px;
-  color: #b3261e;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
 }
 
 .alerte,
@@ -79,20 +79,20 @@ h2 {
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .alerte {
-  background: #fdecea;
-  color: #8c1d18;
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 
 .succes {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  background: #e8f3ea;
-  color: #1e5b2c;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .bouton {
@@ -103,7 +103,7 @@ h2 {
   background: $or;
   color: $creme;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 
   &:disabled {
@@ -115,44 +115,44 @@ h2 {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 th,
 td {
   padding: 12px 10px;
-  border-top: 1px solid #e8eef8;
+  border-top: 1px solid var(--color-tint);
   text-align: left;
 }
 
 th {
   border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
-  color: #42526b;
+  color: var(--color-text-muted);
 }
 
 .statut {
   padding: 3px 10px;
   border-radius: 999px;
-  background: #e8f3ea;
-  color: #1e5b2c;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
 
   &--invite {
-    background: #fff1db;
-    color: #7a4100;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
   }
 }
 
 .muted {
-  color: #42526b;
+  color: var(--color-text-muted);
 }
 
 .retour {
   color: $or;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }

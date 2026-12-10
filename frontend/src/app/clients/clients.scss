@@ -1,10 +1,9 @@
-$navy: #0b1b3a;
-$orange: #1d4ed8;
-$bg: #f1f5fb;
-$line: #e2e6ee;
-$text-2: #46526b;
-$muted: #6b7690;
-$mono: 'DM Mono', monospace;
+$navy: var(--color-ink);
+$orange: var(--color-primary);
+$bg: var(--color-bg);
+$line: var(--color-border);
+$text-2: var(--color-text-body);
+$muted: var(--color-text-muted);
 
 :host {
   display: block;
@@ -31,7 +30,7 @@ $mono: 'DM Mono', monospace;
   align-items: center;
   gap: 10px;
   font-weight: 800;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
   letter-spacing: -0.02em;
   color: $navy;
   text-decoration: none;
@@ -70,7 +69,7 @@ h1 {
 }
 
 .card {
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid $line;
   border-radius: 14px;
   overflow-x: auto;
@@ -79,7 +78,7 @@ h1 {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--font-size-md);
 }
 
 th,
@@ -90,8 +89,8 @@ td {
 }
 
 th {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
   color: $muted;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -103,7 +102,8 @@ tbody tr:last-child td {
 
 .num {
   text-align: right;
-  font-family: $mono;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .muted {
@@ -114,6 +114,6 @@ tbody tr:last-child td {
   color: $muted;
 
   &--error {
-    color: #a11d13;
+    color: var(--color-error);
   }
 }

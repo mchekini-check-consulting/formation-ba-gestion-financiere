@@ -3,16 +3,23 @@
     <h1>Dossiers clients</h1>
     <p class="sous-titre">{{ nom() }}</p>
   </div>
-  <a routerLink="/dossiers/nouveau" class="bouton">Créer un dossier</a>
+  <!-- Un seul bouton principal par écran : masqué ici quand l'état vide porte déjà l'action. -->
+  @if (!cabinetVide()) {
+    <a routerLink="/dossiers/nouveau" class="bouton">Créer un dossier</a>
+  }
 </div>
 
 @if (erreur(); as e) {
   <p class="alerte" role="alert">{{ e }}</p>
 } @else if (lignes(); as liste) {
-  @if (liste.length === 0 && !recherche().trim()) {
-    <!-- CA vide -->
-    <section class="carte vide">
-      <p>Aucun dossier pour le moment</p>
+  @if (cabinetVide()) {
+    <!-- CA vide (textes de la maquette « Liste des dossiers », état « Cabinet sans dossier ») -->
+    <section class="carte vide etat-vide">
+      <span class="etat-vide__icone" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg>
+      </span>
+      <p class="etat-vide__titre">Aucun dossier pour le moment</p>
+      <p class="etat-vide__texte">Créez le premier dossier de votre cabinet.</p>
       <a routerLink="/dossiers/nouveau" class="bouton">Créer un dossier</a>
     </section>
   } @else {
@@ -23,48 +30,67 @@
         type="search"
         autocomplete="off"
         placeholder="Raison sociale ou SIREN"
+        aria-describedby="resultat-recherche"
         [value]="recherche()"
         (input)="chercher($any($event.target).value)"
       />
     </div>
+    <!-- Annonce du nombre de résultats aux lecteurs d'écran après chaque recherche. -->
+    <p id="resultat-recherche" class="sr-only" aria-live="polite">{{ nombreDossiers(liste.length) }}</p>
 
     <section class="carte">
       @if (liste.length === 0) {
-        <p class="muted aucun">Aucun dossier ne correspond à votre recherche</p>
+        <div class="aucun etat-vide">
+          <span class="etat-vide__icone" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          </span>
+          <p class="etat-vide__titre">Aucun dossier ne correspond à votre recherche</p>
+          <p class="etat-vide__texte">Vérifiez la raison sociale ou le SIREN.</p>
+        </div>
       } @else {
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Raison sociale</th>
-              <th scope="col">SIREN</th>
-              <th scope="col">Comptables</th>
-              <th scope="col">Factures</th>
-              <th scope="col">Espace client</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (ligne of liste; track ligne.id) {
+        <!-- Tableau large : il défile dans son cadre sur mobile, jamais la page. -->
+        <div class="cadre-defilant">
+          <table>
+            <caption class="sr-only">Dossiers clients du cabinet</caption>
+            <thead>
               <tr>
-                <td><a class="nom" [routerLink]="['/dossiers', ligne.id]">{{ ligne.raisonSociale }}</a></td>
-                <td>{{ siren(ligne) }}</td>
-                <td>{{ comptables(ligne) }}</td>
-                <td>{{ factures(ligne.nombreFactures) }}</td>
-                <td>
-                  <span
-                    class="etat"
-                    [class.etat--invite]="ligne.etatEspaceClient === 'INVITE'"
-                    [class.etat--actif]="ligne.etatEspaceClient === 'ACTIF'"
-                  >
-                    {{ libelleEtat(ligne.etatEspaceClient) }}
-                  </span>
-                </td>
+                <th scope="col">Raison sociale</th>
+                <th scope="col">SIREN</th>
+                <th scope="col">Comptables</th>
+                <th scope="col">Factures</th>
+                <th scope="col">Espace client</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (ligne of liste; track ligne.id) {
+                <tr>
+                  <td><a class="nom" [routerLink]="['/dossiers', ligne.id]">{{ ligne.raisonSociale }}</a></td>
+                  <td>{{ siren(ligne) }}</td>
+                  <td>{{ comptables(ligne) }}</td>
+                  <td>{{ factures(ligne.nombreFactures) }}</td>
+                  <td>
+                    <span
+                      class="etat"
+                      [class.etat--invite]="ligne.etatEspaceClient === 'INVITE'"
+                      [class.etat--actif]="ligne.etatEspaceClient === 'ACTIF'"
+                    >
+                      {{ libelleEtat(ligne.etatEspaceClient) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     </section>
   }
 } @else {
-  <p class="muted">Chargement…</p>
+  <!-- Chargement : squelette de la liste (même encombrement que le tableau, pas de saut de page). -->
+  <div class="squelette" role="status" aria-busy="true">
+    <span class="sr-only">Chargement…</span>
+    @for (n of [1, 2, 3, 4, 5]; track n) {
+      <span class="squelette__ligne" aria-hidden="true"></span>
+    }
+  </div>
 }
