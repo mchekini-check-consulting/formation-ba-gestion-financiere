@@ -3,7 +3,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../connexion/auth.service';
 import { InactiviteService } from '../session/inactivite.service';
 import { SessionService } from '../session/session.service';
-import { ModulesMenu } from '../modules/modules-menu';
 import { Entreprise, EspaceClientService, initiales, sirenLisible } from './espace-client.service';
 
 /** Clé du choix « menu réduit » sur le poste (aucune donnée personnelle). */
@@ -24,7 +23,7 @@ function lireReplie(): boolean {
  * (maquette « Espace client »).
  */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ModulesMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   selector: 'app-espace',
   styleUrl: './espace.scss',
   templateUrl: './espace.html',
