@@ -78,16 +78,19 @@ h1 {
   }
 }
 
+// Onglets du dossier (design « Moderne et vif ») : boutons dans un bandeau bleu clair, l'onglet actif
+// ressort en blanc.
 .onglets {
   position: sticky;
-  top: 60px; // sous la barre mobile (44 px + 2 × 8 px)
+  top: 68px; // sous la barre du haut (mobile : 44 px + 2 × 8 px + filet ; grand écran : barre de 68 px)
   z-index: 10;
   display: flex;
   gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--color-tint);
   // Téléphone : les onglets glissent au doigt, sans barre de défilement visible.
   overflow-x: auto;
-  border-bottom: 1px solid $bord;
-  background: var(--color-bg);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -97,42 +100,39 @@ h1 {
   // Tablette et ordinateur : tous les onglets visibles, sur deux lignes si la place manque.
   @media (min-width: 768px) {
     flex-wrap: wrap;
-    gap: 0;
     overflow-x: visible;
   }
 
   @media (min-width: 1024px) {
-    top: 0;
+    top: 76px;
   }
 }
 
 .onglet {
   flex: 0 0 auto;
   min-height: var(--target-min);
-  padding: 10px 14px;
-  white-space: nowrap;
-
-  // Grand écran : les 9 onglets tiennent sur une seule ligne (960 px).
-  @media (min-width: 1024px) {
-    padding-inline: var(--space-2);
-  }
+  padding: 8px 14px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-md);
   background: none;
-  color: $gris;
+  color: var(--color-text-muted);
   font: inherit;
   font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 
-  // Onglet actif : bleu + soulignement épais (pas seulement la couleur).
-  &[aria-selected='true'] {
-    border-bottom-color: $or;
-    color: $or;
+  &:hover {
+    background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+    color: $encre;
   }
 
-  &:hover {
-    color: $encre;
+  // Onglet actif : fond blanc, texte bleu en gras et ombre (pas seulement la couleur).
+  &[aria-selected='true'] {
+    background: var(--color-surface);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
+    color: var(--color-primary-hover);
+    font-weight: 700;
   }
 }
 
@@ -141,7 +141,7 @@ h1 {
   padding: var(--space-4);
   background: $creme;
   border: 1px solid $bord;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .muted {

@@ -39,66 +39,85 @@
   </div>
 </header>
 
-<!-- ACCROCHE -->
+<!-- ACCROCHE (design « Moderne et vif ») -->
 <section id="top" class="hero">
   <div class="container hero__inner">
     <div class="hero__text">
-      <span class="pill">Pour les cabinets d'expertise comptable</span>
-      <h1>De la transaction au bilan, tout se fait tout seul.</h1>
+      <span class="pill"><span class="pill__dot" aria-hidden="true"></span>Pour les cabinets d'expertise comptable</span>
+      <h1>De la transaction au bilan, <span class="hero__accent">tout se fait tout seul.</span></h1>
       <p class="hero__lead">
         De la synchronisation bancaire aux écritures, à la TVA et aux rapports financiers : Pointéo
         relie les comptes de vos clients à leur comptabilité. Pointéo propose, vous validez.
       </p>
       <div class="hero__ctas">
-        <a routerLink="/creer-compte" class="btn btn--gold">Créer le compte de mon cabinet</a>
-        <a href="#tarifs" class="btn btn--outline">Voir les tarifs</a>
+        <a routerLink="/creer-compte" class="btn btn--gold btn--lg">Créer le compte de mon cabinet</a>
+        <a href="#tarifs" class="btn btn--outline btn--lg">Voir les tarifs</a>
       </div>
+      <ul class="hero__atouts">
+        <li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>Hébergement dans l'Union européenne</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>Sans engagement de durée</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>Espace client inclus</li>
+      </ul>
       <span class="hero__login">Déjà client ? <a routerLink="/connexion">Se connecter</a></span>
     </div>
 
-    <div class="hero__preview" role="img" aria-label="Aperçu de l'application : un dossier client avec ses factures fournisseurs">
+    <div class="hero__preview" role="img" aria-label="Aperçu de l'application : les factures fournisseurs d'un dossier client, avec leur état de paiement">
       <div class="window">
-        <div class="window__bar"><span></span><span></span><span></span></div>
-        <div class="window__body">
-          <div class="window__side">
-            <span class="bar bar--60"></span>
-            <span class="bar bar--active"></span>
-            <span class="bar bar--70"></span>
-            <span class="bar bar--54"></span>
+        <div class="window__bar">
+          <span class="window__logo" aria-hidden="true"></span>
+          <span class="window__lien window__lien--actif">Dossiers</span>
+          <span class="window__lien">Équipe</span>
+          <span class="window__avatar">CB</span>
+        </div>
+        <div class="window__main">
+          <div class="folder">
+            <span class="folder__logo">BL</span>
+            <div class="folder__name">
+              <div>Boulangerie Leroy SARL</div>
+              <div>SIREN 812 345 678</div>
+            </div>
           </div>
-          <div class="window__main">
-            <div class="folder">
-              <span class="folder__logo">BL</span>
-              <div class="folder__name">
-                <div>Boulangerie Leroy SARL</div>
-                <div>SIREN 812 345 678</div>
-              </div>
-              <span class="folder__status">Espace client actif</span>
+          <div class="folder-tabs">
+            <span class="folder-tabs__active">Fournisseurs</span>
+            <span>Clients</span>
+            <span>Banque</span>
+            <span>Rapprochement</span>
+          </div>
+          <div class="kpis">
+            <div class="kpi kpi--fort">
+              <span>Reste à payer</span>
+              <strong>1 580,48 €</strong>
             </div>
-            <div class="folder-tabs">
-              <span class="folder-tabs__active">Fournisseurs · 3</span>
-              <span>Clients · 1</span>
-              <span>Modules</span>
+            <div class="kpi">
+              <span>Déjà payé</span>
+              <strong>1 962,14 €</strong>
             </div>
-            <div class="files">
-              <div class="file">
-                <span class="file__type">PDF</span>
-                <span class="file__name">facture-moulins-bertrand-0142.pdf</span>
-                <span class="file__new">Nouvelle</span>
-              </div>
-              <div class="file">
-                <span class="file__type file__type--jpg">JPG</span>
-                <span class="file__name">ticket-carburant.jpg</span>
-                <span class="file__state">Reçue</span>
-              </div>
-              <div class="file">
-                <span class="file__type">PDF</span>
-                <span class="file__name">facture-emballages-0918.pdf</span>
-                <span class="file__state">Reçue</span>
-              </div>
+          </div>
+          <div class="files">
+            <div class="file">
+              <span class="file__type">PDF</span>
+              <span class="file__name">Grands Moulins de Paris</span>
+              <span class="file__montant">1 320,75 €</span>
+              <span class="statut statut--payee">Payée</span>
+            </div>
+            <div class="file">
+              <span class="file__type">PDF</span>
+              <span class="file__name">Metro</span>
+              <span class="file__montant">412,18 €</span>
+              <span class="statut statut--partielle">Partiellement payée</span>
+            </div>
+            <div class="file">
+              <span class="file__type file__type--jpg">JPG</span>
+              <span class="file__name">SCI Les Halles</span>
+              <span class="file__montant">1 450,00 €</span>
+              <span class="statut statut--a-payer">À payer</span>
             </div>
           </div>
         </div>
+      </div>
+      <div class="flottant">
+        <span class="flottant__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+        <span><strong>Paiement rapproché</strong><br>EDF · 186,40 € · Payée</span>
       </div>
     </div>
   </div>

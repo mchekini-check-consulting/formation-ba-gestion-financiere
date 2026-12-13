@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { InactiviteService } from '../session/inactivite.service';
 import { SessionService } from '../session/session.service';
-import { CLE_MENU_REPLIE, Espace } from './espace';
+import { Espace } from './espace';
 import { EspaceClient } from './espace-client';
 import { EspaceClientService, initiales, sirenLisible } from './espace-client.service';
 
@@ -86,51 +86,19 @@ describe('Espace connecté (US-07)', () => {
     fixture.destroy();
   });
 
-  it('grand écran : menu réduit en icônes, choix mémorisé, info-bulles sur les liens', async () => {
-    localStorage.removeItem(CLE_MENU_REPLIE);
+
+
+  it('design « Moderne et vif » : menu en barre du haut, sans bouton « Réduire le menu »', async () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    const bouton = page.querySelector<HTMLButtonElement>('.menu__replier')!;
     const menu = page.querySelector('#menu-principal')!;
-    expect(bouton.getAttribute('aria-label')).toBe('Réduire le menu');
-    expect(menu.classList).not.toContain('menu--replie');
-    expect(page.querySelector('.menu__liens a')?.getAttribute('title')).toBeNull();
-
-    bouton.click();
-    await fixture.whenStable();
-    expect(menu.classList).toContain('menu--replie');
-    expect(bouton.getAttribute('aria-label')).toBe('Agrandir le menu');
-    expect(bouton.getAttribute('aria-expanded')).toBe('false');
-    expect(localStorage.getItem(CLE_MENU_REPLIE)).toBe('true');
-    expect(page.querySelector('.menu__liens a')?.getAttribute('title')).toBe('Dossiers');
-    expect(page.querySelector('.menu__deconnexion')?.getAttribute('title')).toBe('Se déconnecter');
-    // Libellés toujours présents pour les lecteurs d'écran.
-    expect(page.querySelector('.menu__liens')?.textContent).toContain('Dossiers');
+    expect(page.querySelector('.menu__replier')).toBeNull();
+    expect(menu.classList).not.toContain('fond-sombre');
+    expect(menu.querySelector('.menu__brand--large')?.textContent).toContain('Pointéo');
+    expect(menu.querySelector('.menu__liens a')?.getAttribute('title')).toBeNull();
     fixture.destroy();
-
-    // Le choix est repris à la visite suivante.
-    const suivante = TestBed.createComponent(Espace);
-    await suivante.whenStable();
-    const page2 = suivante.nativeElement as HTMLElement;
-    expect(page2.querySelector('#menu-principal')?.classList).toContain('menu--replie');
-    page2.querySelector<HTMLButtonElement>('.menu__replier')!.click();
-    await suivante.whenStable();
-    expect(localStorage.getItem(CLE_MENU_REPLIE)).toBe('false');
-    suivante.destroy();
-  });
-
-  it('menu réduit : le sélecteur d’entreprise rouvre le menu et affiche la liste', async () => {
-    localStorage.setItem(CLE_MENU_REPLIE, 'true');
-    const { fixture, page } = await menuDirigeant([BOULANGERIE, PATISSERIE]);
-    const choisie = page.querySelector<HTMLButtonElement>('.entreprises__choisie')!;
-    expect(choisie.getAttribute('title')).toBe('Boulangerie Dupont');
-    choisie.click();
-    await fixture.whenStable();
-    expect(page.querySelector('#menu-principal')?.classList).not.toContain('menu--replie');
-    expect(page.querySelector('[role=listbox]')).not.toBeNull();
-    localStorage.removeItem(CLE_MENU_REPLIE);
   });
 
   it('US-19 : menu « Équipe » pour les administrateurs du cabinet seulement', async () => {
