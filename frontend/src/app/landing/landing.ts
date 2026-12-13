@@ -5,7 +5,6 @@ import { TIERS, euros, prixMensuel, trancheDe } from '../tarifs';
 interface Tile {
   title: string;
   text: string;
-  soon?: boolean;
 }
 
 interface Faq {
@@ -35,27 +34,22 @@ export class Landing {
       {
         title: 'Synchronisation bancaire DSP2',
         text: 'Les comptes de vos clients lus par API chaque nuit, et en quelques minutes avec « Actualiser ».',
-        soon: true,
       },
       {
         title: 'Catégorisation et rapprochement',
         text: 'Chaque opération classée selon vos règles, reliée à sa facture, puis lettrée.',
-        soon: true,
       },
       {
         title: 'Écritures et export FEC',
         text: 'Les écritures passées sur le plan comptable du dossier, contrôlées, puis exportées vers votre logiciel.',
-        soon: true,
       },
       {
         title: 'Préparation de la TVA',
         text: 'TVA collectée et déductible calculée par taux, prête à déclarer.',
-        soon: true,
       },
       {
         title: 'Rapports financiers',
         text: 'Compte de résultat, évolution sur 12 mois et répartition des charges, exportables en PDF.',
-        soon: true,
       },
       {
         title: 'Dossiers clients et équipe',
@@ -70,12 +64,10 @@ export class Landing {
       {
         title: 'Connecter sa banque',
         text: 'Autorisez la lecture de vos comptes, en lecture seule, sans jamais donner vos identifiants.',
-        soon: true,
       },
       {
         title: 'Trésorerie en temps réel',
         text: 'Votre solde à jour et ce qui doit entrer et sortir dans les 30 prochains jours.',
-        soon: true,
       },
       {
         title: 'Échanges sécurisés avec le cabinet',

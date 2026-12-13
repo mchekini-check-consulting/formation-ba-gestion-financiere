@@ -112,17 +112,6 @@ h3 {
   }
 }
 
-.soon {
-  align-self: flex-start;
-  flex-shrink: 0;
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  color: var(--color-warning);
-  background: var(--color-warning-bg);
-  padding: 4px 10px;
-  border-radius: 999px;
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
