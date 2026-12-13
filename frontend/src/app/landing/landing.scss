@@ -121,7 +121,11 @@ h3 {
   font-weight: 700;
   font-size: var(--font-size-md);
   padding: 15px 26px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
+
+  &--lg {
+    padding: 17px 30px;
+  }
 
   &--sm {
     font-size: var(--font-size-md);
@@ -131,10 +135,12 @@ h3 {
   &--gold {
     background: $gold;
     color: $paper;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--color-primary) 28%, transparent);
 
     &:hover {
       background: $gold-dark;
       color: $paper;
+      transform: translateY(-1px);
     }
   }
 
@@ -293,26 +299,19 @@ h3 {
   }
 }
 
-// Accroche
+// Accroche (design « Moderne et vif ») : fond bleuté clair parsemé de points, gros titre dont la fin
+// est en bleu, et aperçu de l'application avec l'état de paiement des factures.
 .hero {
   position: relative;
   overflow: hidden;
-  // Fond : photo de gratte-ciel, éclaircie à gauche par un voile blanc
-  // pour que le texte reste lisible.
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--color-surface) 96%, transparent) 0%, color-mix(in srgb, var(--color-surface) 90%, transparent) 45%, color-mix(in srgb, var(--color-surface) 45%, transparent) 100%),
-    url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+  background-color: var(--color-bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 14%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
   border-bottom: 1px solid $line;
-
-  @media (max-width: 760px) {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 92%, transparent) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 100%),
-      url('/landing/gratte-ciel.jpg') center / cover no-repeat;
-  }
 
   &__inner {
     position: relative;
-    padding: 96px 24px;
+    padding: clamp(56px, 8vw, 104px) 24px;
     display: flex;
     flex-wrap: wrap;
     gap: 56px;
@@ -320,19 +319,23 @@ h3 {
   }
 
   &__text {
-    flex: 1 1 440px;
+    flex: 1 1 460px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 24px;
   }
 
   h1 {
     font-family: var(--font-title);
-    font-size: clamp(32px, 6vw, 48px); // échelle : 32 -> 48 px
-    line-height: 1.08;
+    font-size: clamp(36px, 6vw, 60px); // échelle : 36 -> 60 px
+    line-height: 1.05;
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
+  }
+
+  &__accent {
+    color: $gold;
   }
 
   &__lead {
@@ -347,7 +350,34 @@ h3 {
     flex-wrap: wrap;
     gap: 14px;
     align-items: center;
-    margin-top: 6px;
+  }
+
+  &__atouts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: $text-nav;
+    }
+
+    svg {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      padding: 3px;
+      border-radius: 50%;
+      background: var(--color-success-bg);
+      color: var(--color-success);
+    }
   }
 
   &__login {
@@ -360,100 +390,97 @@ h3 {
   }
 
   &__preview {
-    flex: 1 1 520px;
+    position: relative;
+    flex: 1 1 500px;
     min-width: 0;
+    padding: 0 0 28px 0;
   }
 }
 
 .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   align-self: flex-start;
   font-size: var(--font-size-sm);
   font-weight: 700;
   color: $gold-dark;
-  background: $sand-2;
-  padding: 6px 12px;
+  background: $paper;
+  border: 1px solid $line;
+  padding: 6px 14px 6px 10px;
   border-radius: 999px;
+  box-shadow: var(--shadow-card);
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $gold;
+    box-shadow: 0 0 0 4px var(--color-tint);
+  }
 }
 
 .window {
   background: $paper;
   border: 1px solid $line;
-  border-radius: 16px;
-  box-shadow: 0 24px 60px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 20px;
+  box-shadow: 0 30px 70px color-mix(in srgb, var(--color-ink) 16%, transparent);
   overflow: hidden;
 
   &__bar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 12px 16px;
-    border-bottom: 1px solid $line;
-    background: var(--color-surface-soft);
-
-    span {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: $line-2;
-    }
-  }
-
-  &__body {
-    display: flex;
-  }
-
-  &__side {
-    flex-shrink: 0;
-    width: 120px;
-    background: $ink;
-    padding: 16px 12px;
-    display: flex;
-    flex-direction: column;
     gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid $line;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
 
-    @media (max-width: 560px) {
-      display: none;
+  &__logo {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    border-radius: 7px;
+    background: $gold;
+  }
+
+  &__lien {
+    padding: 5px 10px;
+    border-radius: 8px;
+    color: $text-3;
+
+    &--actif {
+      background: var(--color-tint);
+      color: $gold-dark;
     }
+  }
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: $gold;
+    color: $paper;
+    font-size: 10px;
   }
 
   &__main {
-    flex: 1 1 auto;
     padding: 18px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     min-width: 0;
-  }
-}
-
-.bar {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--color-ink-raised);
-
-  &--60 {
-    width: 60px;
-  }
-
-  &--70 {
-    width: 70px;
-  }
-
-  &--54 {
-    width: 54px;
-  }
-
-  &--active {
-    height: 26px;
-    border-radius: 6px;
-    background: var(--color-ink-raised);
-    margin-top: 10px;
+    background: var(--color-bg);
   }
 }
 
 .folder {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 
@@ -461,7 +488,7 @@ h3 {
     flex-shrink: 0;
     width: 34px;
     height: 34px;
-    border-radius: 9px;
+    border-radius: 10px;
     background: var(--color-warning-bg);
     color: var(--color-warning);
     font-weight: 700;
@@ -477,28 +504,21 @@ h3 {
     color: $text-3;
 
     div:first-child {
-      font-weight: 700;
+      font-weight: 800;
       font-size: var(--font-size-md);
       color: $ink;
     }
-  }
-
-  &__status {
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    color: var(--color-success);
-    background: var(--color-success-bg);
-    padding: 4px 9px;
-    border-radius: 999px;
   }
 }
 
 .folder-tabs {
   display: flex;
-  gap: 6px;
-  background: $sand;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: flex-start;
+  background: var(--color-tint);
   padding: 4px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: var(--font-size-xs);
   font-weight: 700;
 
@@ -509,11 +529,47 @@ h3 {
 
   &__active {
     background: $paper;
-    border-radius: 6px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 8%, transparent);
+    border-radius: 7px;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
 
     .folder-tabs & {
-      color: $ink;
+      color: $gold-dark;
+    }
+  }
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: $paper;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: $text-3;
+
+  strong {
+    font-size: var(--font-size-lg);
+    font-weight: 800;
+    color: $ink;
+    letter-spacing: -0.01em;
+  }
+
+  &--fort {
+    border-color: $gold;
+    background: $gold;
+    color: var(--color-tint);
+
+    strong {
+      color: $paper;
     }
   }
 }
@@ -521,6 +577,10 @@ h3 {
 .files {
   display: flex;
   flex-direction: column;
+  padding: 4px 14px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: $paper;
   font-size: var(--font-size-sm);
 }
 
@@ -555,20 +615,76 @@ h3 {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 600;
   }
 
-  &__new {
-    font-size: var(--font-size-xs);
+  &__montant {
     font-weight: 700;
-    color: $gold-dark;
-    background: $sand-2;
-    padding: 2px 8px;
-    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+
+    @media (max-width: 480px) {
+      display: none;
+    }
+  }
+}
+
+.statut {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+
+  &--payee {
+    background: var(--color-success-bg);
+    color: var(--color-success);
   }
 
-  &__state {
-    color: $text-3;
-    font-size: var(--font-size-xs);
+  &--partielle {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+  }
+
+  &--a-payer {
+    background: var(--color-error-bg);
+    color: var(--color-error);
+  }
+}
+
+// Carte flottante sous l'aperçu : un paiement vient d'être rapproché.
+.flottant {
+  position: absolute;
+  left: -16px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid $line;
+  border-radius: 14px;
+  background: $paper;
+  box-shadow: var(--shadow-pop);
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  color: $text-2;
+
+  strong {
+    color: $ink;
+  }
+
+  &__icone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--color-success-bg);
+    color: var(--color-success);
+  }
+
+  @media (max-width: 760px) {
+    left: 8px;
   }
 }
 
@@ -584,8 +700,17 @@ h3 {
 
 .step {
   border: 1px solid $line;
-  border-radius: 16px;
-  padding: 26px;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  background: $paper;
+  box-shadow: var(--shadow-card);
+
+  &:hover {
+    border-color: $gold;
+    box-shadow: 0 14px 32px color-mix(in srgb, var(--color-ink) 10%, transparent);
+    transform: translateY(-2px);
+  }
+
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -593,10 +718,11 @@ h3 {
   &__num {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
-    background: $ink;
+    border-radius: 12px;
+    background: $gold;
     color: $paper;
-    font-weight: 700;
+    font-weight: 800;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--color-primary) 30%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -660,9 +786,17 @@ h3 {
 }
 
 .tile {
-  background: $sand;
-  border-radius: 16px;
-  padding: 26px;
+  background: $paper;
+  border: 1px solid $line;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  transition: transform var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease);
+
+  &:hover {
+    box-shadow: 0 14px 32px color-mix(in srgb, var(--color-ink) 10%, transparent);
+    transform: translateY(-2px);
+  }
+
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -671,8 +805,7 @@ h3 {
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: $paper;
-    border: 1px solid $line;
+    background: var(--color-tint);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1064,9 +1197,12 @@ h3 {
   padding: 0 24px;
 
   &__box {
-    background: $gold;
+    background-color: $gold;
+    background-image: radial-gradient(color-mix(in srgb, var(--color-surface) 18%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
     color: $paper;
-    border-radius: 24px;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--color-primary) 30%, transparent);
     padding: clamp(32px, 5vw, 56px) clamp(24px, 4vw, 48px);
     display: flex;
     flex-wrap: wrap;

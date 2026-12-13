@@ -5,21 +5,10 @@ import { InactiviteService } from '../session/inactivite.service';
 import { SessionService } from '../session/session.service';
 import { Entreprise, EspaceClientService, initiales, sirenLisible } from './espace-client.service';
 
-/** Clé du choix « menu réduit » sur le poste (aucune donnée personnelle). */
-export const CLE_MENU_REPLIE = 'pointeo.menu-replie';
-
-function lireReplie(): boolean {
-  try {
-    return localStorage.getItem(CLE_MENU_REPLIE) === 'true';
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Cadre des pages connectées (maquette « Liste des dossiers ») : menu, « Se déconnecter »
+ * Cadre des pages connectées (design « Moderne et vif ») : barre de menu en haut, « Se déconnecter »
  * (US-07 RG1) et avertissement 2 minutes avant l'expiration (US-07 RG2, maquette « Session expirée »).
- * US-17 RG2 : pour un dirigeant d'au moins 2 entreprises, sélecteur d'entreprise sous le logo
+ * US-17 RG2 : pour un dirigeant d'au moins 2 entreprises, sélecteur d'entreprise à côté du logo
  * (maquette « Espace client »).
  */
 @Component({
@@ -37,10 +26,8 @@ export class Espace implements OnInit, OnDestroy {
   protected readonly initiales = initiales;
   protected readonly sirenLisible = sirenLisible;
   protected readonly listeOuverte = signal(false);
-  /** Menu repliable sur mobile et tablette (< 1024 px) ; toujours visible au-delà. */
+  /** Menu repliable sur mobile et tablette (< 1024 px) ; barre toujours visible au-delà. */
   protected readonly menuOuvert = signal(false);
-  /** Grand écran : menu réduit à une colonne d'icônes ; choix mémorisé sur le poste. */
-  protected readonly replie = signal(lireReplie());
 
   protected readonly utilisateur = this.session.utilisateur;
   protected readonly collaborateur = computed(() => this.utilisateur()?.role === 'COLLABORATEUR');
@@ -76,22 +63,8 @@ export class Espace implements OnInit, OnDestroy {
     return index % 2 === 0 ? 'pastille--orange' : 'pastille--bleue';
   }
 
-  protected basculerReplie(): void {
-    this.replie.update((replie) => !replie);
-    try {
-      localStorage.setItem(CLE_MENU_REPLIE, String(this.replie()));
-    } catch {
-      // Stockage indisponible (navigation privée stricte) : le choix vaut pour la visite en cours.
-    }
-  }
-
-  /** Sélecteur d'entreprise : menu replié -> on le rouvre d'abord pour afficher la liste lisiblement. */
+  /** Sélecteur d'entreprise : ouvre ou ferme la liste. */
   protected ouvrirSelecteur(): void {
-    if (this.replie()) {
-      this.replie.set(false);
-      this.listeOuverte.set(true);
-      return;
-    }
     this.listeOuverte.update((ouverte) => !ouverte);
   }
 
