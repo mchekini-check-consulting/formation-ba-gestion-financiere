@@ -1322,3 +1322,253 @@ h3 {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Fond « gratte-ciel » sur toute la page
+// La même photo que sur les pages de connexion et de création de compte, fixe
+// derrière toute la page, sous un voile bleu nuit pour que le texte blanc reste
+// lisible. Les cartes (étapes, fonctionnalités, tarifs, FAQ) restent blanches.
+// ---------------------------------------------------------------------------
+$voile-haut: color-mix(in srgb, var(--color-ink) 70%, transparent);
+$voile-bas: color-mix(in srgb, var(--color-ink) 88%, transparent);
+$verre: color-mix(in srgb, var(--color-surface) 10%, transparent);
+$verre-bord: color-mix(in srgb, var(--color-surface) 24%, transparent);
+$texte-clair: color-mix(in srgb, var(--color-surface) 86%, var(--color-text-on-dark));
+$ombre-texte: 0 2px 24px color-mix(in srgb, var(--color-ink) 55%, transparent);
+
+:host {
+  position: relative;
+  isolation: isolate;
+  background: $ink; // couleur de secours tant que la photo charge
+}
+
+:host::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, $voile-haut 0%, $voile-bas 100%),
+    url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+}
+
+// Titres et textes posés directement sur la photo : plus grands et en clair.
+h2 {
+  font-size: clamp(30px, 4.4vw, 46px); // échelle : 30 -> 46 px
+}
+
+.section__head,
+.features__head,
+.faq__head {
+  color: $paper;
+  text-shadow: $ombre-texte;
+}
+
+.section__head {
+  max-width: 760px;
+}
+
+.section__lead {
+  font-size: var(--font-size-lg);
+  color: $texte-clair;
+}
+
+.eyebrow {
+  color: $gold-light;
+}
+
+// En-tête : bandeau bleu nuit translucide.
+.header {
+  background: color-mix(in srgb, var(--color-ink) 72%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom-color: $verre-bord;
+}
+
+.brand,
+.brand:hover {
+  color: $paper;
+}
+
+.nav a {
+  color: $texte-clair;
+
+  &:hover {
+    color: $paper;
+  }
+}
+
+.nav-bouton {
+  background: $verre;
+  border-color: $verre-bord;
+  color: $paper;
+}
+
+.btn--outline {
+  background: $verre;
+  color: $paper;
+  border-color: $verre-bord;
+  backdrop-filter: blur(8px);
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-surface) 18%, transparent);
+    border-color: $paper;
+    color: $paper;
+  }
+}
+
+.header__actions .btn--dark {
+  background: $gold;
+
+  &:hover {
+    background: $gold-dark;
+  }
+}
+
+// Accroche.
+.hero {
+  background: none;
+  border-bottom: 0;
+  color: $paper;
+
+  &__inner {
+    padding-top: clamp(64px, 10vw, 128px);
+    padding-bottom: clamp(64px, 10vw, 128px);
+  }
+
+  h1 {
+    font-size: clamp(42px, 6.6vw, 76px); // échelle : 42 -> 76 px
+    text-shadow: $ombre-texte;
+  }
+
+  &__accent {
+    color: $gold-light;
+  }
+
+  &__preview {
+    color: $ink; // l'aperçu de l'application garde son texte foncé
+  }
+
+  &__lead {
+    font-size: clamp(18px, 1.9vw, 22px);
+    color: $texte-clair;
+    text-shadow: $ombre-texte;
+  }
+
+  &__atouts li {
+    font-size: var(--font-size-md);
+    color: $paper;
+  }
+
+  &__login {
+    font-size: var(--font-size-md);
+    color: $texte-clair;
+
+    a {
+      color: $gold-light;
+    }
+  }
+}
+
+.pill {
+  color: $paper;
+  background: $verre;
+  border-color: $verre-bord;
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+
+  &__dot {
+    background: $gold-light;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent-light) 30%, transparent);
+  }
+}
+
+// « Bientôt dans Pointéo » : boîte en verre dépoli, cartes blanches.
+.upcoming {
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border-color: $verre-bord;
+  backdrop-filter: blur(10px);
+
+  &__intro {
+    color: $paper;
+
+    p {
+      color: $texte-clair;
+    }
+  }
+
+  &__card {
+    background: $paper;
+    color: $ink;
+  }
+}
+
+// Sécurité : fond nuit translucide, la photo se devine derrière.
+.security {
+  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+
+  &__card {
+    background: color-mix(in srgb, var(--color-ink-raised) 78%, transparent);
+    border-color: $verre-bord;
+    backdrop-filter: blur(10px);
+  }
+}
+
+// Tarifs : la photo continue, les offres restent sur cartes.
+.pricing {
+  background: none;
+  border-color: $verre-bord;
+
+  &__note {
+    font-size: var(--font-size-md);
+    color: $texte-clair;
+  }
+}
+
+// FAQ : les questions sur une carte blanche.
+.faq__list {
+  background: $paper;
+  color: $ink;
+  border-radius: 20px;
+  padding: 4px 28px;
+  box-shadow: var(--shadow-pop);
+}
+
+.faq__item:last-child {
+  border-bottom: 0;
+}
+
+.faq__question {
+  font-size: var(--font-size-lg);
+}
+
+// Pied de page : bandeau nuit, textes clairs.
+.footer {
+  background: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  border-top-color: $verre-bord;
+
+  &__col {
+    strong {
+      color: $gold-light;
+    }
+
+    a {
+      color: $texte-clair;
+
+      &:hover {
+        color: $paper;
+      }
+    }
+  }
+
+  &__link {
+    color: $texte-clair;
+
+    &:hover {
+      color: $paper;
+    }
+  }
+}
+
+.features__head .tabs {
+  text-shadow: none;
+}
