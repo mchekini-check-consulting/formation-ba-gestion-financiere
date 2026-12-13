@@ -52,6 +52,7 @@ public final class Libelles {
 			Map.entry("GET /dossiers/{dossierId}/rapprochements", "Afficher les rapprochements proposés"),
 			Map.entry("POST /dossiers/{dossierId}/rapprochements/{reference}/validation", "Valider un rapprochement"),
 			Map.entry("POST /dossiers/{dossierId}/rapprochements/validation", "Valider tous les rapprochements"),
+			Map.entry("POST /dossiers/{dossierId}/factures/{factureId}/lettrage/annulation", "Annuler un lettrage"),
 			Map.entry("GET /dossiers/{dossierId}/rapprochement-bancaire", "Afficher le rapprochement bancaire"),
 			Map.entry("POST /dossiers/{dossierId}/rapprochement-bancaire/{mois}", "Marquer un mois rapproché"),
 			Map.entry("DELETE /dossiers/{dossierId}/rapprochement-bancaire/{mois}", "Rouvrir un mois rapproché"),
@@ -107,6 +108,7 @@ public final class Libelles {
 			Map.entry("operation.validation", "Validation d'une opération bancaire"),
 			Map.entry("rapprochement.liste", "Affichage des rapprochements proposés"),
 			Map.entry("rapprochement.validation", "Validation d'un rapprochement"),
+			Map.entry("lettrage.annulation", "Annulation d'un lettrage"),
 			Map.entry("rapprochement_bancaire", "Rapprochement bancaire"),
 			Map.entry("plan_comptable.consultation", "Consultation du plan comptable"),
 			Map.entry("plan_comptable.creation", "Création d'un compte comptable"),
@@ -124,6 +126,7 @@ public final class Libelles {
 	// Mots des résultats (codes sans accents : facture_importee) remis en français : « facture importée ».
 	static final Map<String, String> MOTS = Map.ofEntries(
 			Map.entry("ajoutee", "ajoutée"),
+			Map.entry("annule", "annulé"),
 			Map.entry("attribue", "attribué"),
 			Map.entry("bloquee", "bloquée"),
 			Map.entry("change", "changé"),

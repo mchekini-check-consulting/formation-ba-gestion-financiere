@@ -79,3 +79,58 @@ $rouge-fond: var(--color-error-bg);
     color: $rouge;
   }
 }
+
+// US-26 Lettrage : état de paiement, annulation et historique.
+.paiement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid $bord;
+}
+
+.etat-paiement {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+
+  &[data-etat='PAYEE'] {
+    background: $vert-fond;
+    color: $vert;
+  }
+
+  &[data-etat='PARTIELLEMENT_PAYEE'] {
+    background: $orange-fond;
+    color: $orange;
+  }
+
+  &[data-etat='A_PAYER'] {
+    background: var(--color-bg);
+    color: $encre;
+  }
+}
+
+.alerte {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $rouge-fond;
+  color: $rouge;
+  font-size: var(--font-size-sm);
+}
+
+.titre-historique {
+  margin: 6px 0 0;
+  font-size: var(--font-size-sm);
+  color: $encre;
+}
+
+.historique {
+  margin: 0;
+  padding-left: 18px;
+  color: $gris;
+  font-size: var(--font-size-sm);
+}
