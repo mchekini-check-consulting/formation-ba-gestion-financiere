@@ -36,21 +36,16 @@ describe('Espace connecté (US-07)', () => {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role, nomAffiche });
   }
 
-  /** US-18 : le menu d'un collaborateur charge les modules à venir. */
-  function modules(liste: unknown[] = []) {
-    http.expectOne('/api/modules').flush(liste);
-  }
-
   it('collaborateur : menu « Dossiers », nom et initiales', async () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
-    modules([{ code: 'CRM', nom: 'CRM', description: null, statut: 'BIENTOT_DISPONIBLE' }]);
-    await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('.menu__liens')?.textContent).toContain('Dossiers');
-    // US-18 : rubrique Modules sous Dossiers.
-    expect(page.querySelector('.menu__liens app-modules-menu')?.textContent).toContain('CRM');
+    // Le bloc « Modules » (à venir) n'est plus dans le menu : rien n'est demandé au serveur.
+    expect(page.querySelector('app-modules-menu')).toBeNull();
+    expect(page.querySelector('.menu__liens')?.textContent).not.toContain('Bientôt');
+    expect(http.match('/api/modules')).toHaveLength(0);
     expect(page.querySelector('[data-testid=nom-utilisateur]')?.textContent).toBe('Jean Dupont');
     expect(page.querySelector('.avatar')?.textContent).toBe('JD');
     expect(page.textContent).toContain('Collaborateur');
@@ -60,8 +55,6 @@ describe('Espace connecté (US-07)', () => {
   it('mobile : bouton « Menu » qui déplie et replie le menu, lien « Aller au contenu »', async () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
-    await fixture.whenStable();
-    modules();
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     const bouton = page.querySelector<HTMLButtonElement>('.barre-mobile__bouton')!;
@@ -98,8 +91,6 @@ describe('Espace connecté (US-07)', () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
-    modules();
-    await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     const bouton = page.querySelector<HTMLButtonElement>('.menu__replier')!;
     const menu = page.querySelector('#menu-principal')!;
@@ -121,8 +112,6 @@ describe('Espace connecté (US-07)', () => {
 
     // Le choix est repris à la visite suivante.
     const suivante = TestBed.createComponent(Espace);
-    await suivante.whenStable();
-    modules();
     await suivante.whenStable();
     const page2 = suivante.nativeElement as HTMLElement;
     expect(page2.querySelector('#menu-principal')?.classList).toContain('menu--replie');
@@ -148,7 +137,6 @@ describe('Espace connecté (US-07)', () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
-    modules();
     const menu = () => (fixture.nativeElement as HTMLElement).querySelector('.menu__liens')?.textContent;
     expect(menu()).not.toContain('Équipe');
     TestBed.inject(SessionService).ouvrir({
@@ -180,7 +168,6 @@ describe('Espace connecté (US-07)', () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
-    modules();
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.menu__deconnexion')!.click();
     const requete = http.expectOne('/api/auth/deconnexion');
     expect(requete.request.headers.get('Authorization')).toBe('Bearer jeton');
@@ -193,7 +180,6 @@ describe('Espace connecté (US-07)', () => {
     connecter('COLLABORATEUR', 'Jean Dupont');
     const fixture = TestBed.createComponent(Espace);
     await fixture.whenStable();
-    modules();
     const inactivite = TestBed.inject(InactiviteService);
     inactivite.secondesRestantes.set(120);
     await fixture.whenStable();
