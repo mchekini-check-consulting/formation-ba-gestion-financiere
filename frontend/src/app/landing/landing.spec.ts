@@ -68,10 +68,11 @@ describe('Landing', () => {
     expect(contact?.getAttribute('href')).toBe('/mentions-legales#rubrique-3');
   });
 
-  it('should open the cabinets tab by default, with a badge on what is not delivered', async () => {
+  it('should open the cabinets tab by default, without any « Bientôt disponible » badge', async () => {
     await render();
     expect(compiled.querySelectorAll('.tile').length).toBe(6);
-    expect(compiled.querySelectorAll('.tile .soon').length).toBe(5);
+    expect(compiled.querySelectorAll('.soon').length).toBe(0);
+    expect(compiled.textContent).not.toContain('Bientôt disponible');
   });
 
   it('should list the upcoming modules, without Suivi des temps', async () => {

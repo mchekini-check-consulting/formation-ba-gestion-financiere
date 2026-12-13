@@ -163,9 +163,6 @@
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" style="stroke: var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h16M4 17.5h9"></path></svg>
         </span>
         <h3>{{ tile.title }}</h3>
-        @if (tile.soon) {
-          <span class="soon">Bientôt disponible</span>
-        }
         <p>{{ tile.text }}</p>
       </div>
     }
@@ -185,7 +182,6 @@
         <div class="upcoming__card">
           <div class="upcoming__card-head">
             <strong>{{ item.title }}</strong>
-            <span class="soon">Bientôt disponible</span>
           </div>
           <span class="upcoming__text">{{ item.text }}</span>
         </div>
