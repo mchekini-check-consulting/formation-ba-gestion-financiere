@@ -314,3 +314,28 @@ th {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// US-26 : colonne « Lettrage » (texte toujours présent : la couleur n'est jamais la seule information).
+.lettrage {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+
+  &[data-etat='PAYEE'] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+  }
+
+  &[data-etat='PARTIELLEMENT_PAYEE'] {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+  }
+
+  &[data-etat='NON_LETTREE'] {
+    background: var(--color-tint);
+    color: var(--color-text-muted);
+  }
+}

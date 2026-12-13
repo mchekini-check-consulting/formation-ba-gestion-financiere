@@ -113,6 +113,20 @@ class RapprochementControllerTest {
 
 	// US-26 RG3 : annulation du lettrage -> bloc à jour, 404 ou 409.
 	@Test
+	void lettrages() {
+		connecte();
+		List<EtatLettrageFacture> etats = List.of(new EtatLettrageFacture(5L, VueLettrage.EtatPaiement.PAYEE, null));
+		when(service.lettragesDuDossier(jean, 42L)).thenReturn(Optional.of(etats));
+		when(service.lettragesDuDossier(jean, 43L)).thenReturn(Optional.empty());
+
+		ResponseEntity<Object> reponse = controller.lettrages(AUTORISATION, "42");
+		assertEquals(HttpStatus.OK, reponse.getStatusCode());
+		assertEquals(etats, reponse.getBody());
+		assertEquals(HttpStatus.NOT_FOUND, controller.lettrages(AUTORISATION, "43").getStatusCode());
+		assertEquals(HttpStatus.NOT_FOUND, controller.lettrages(AUTORISATION, "abc").getStatusCode());
+	}
+
+	@Test
 	void annulerLeLettrage() {
 		connecte();
 		ReconciliationFacture bloc = ReconciliationFacture.AUCUNE;

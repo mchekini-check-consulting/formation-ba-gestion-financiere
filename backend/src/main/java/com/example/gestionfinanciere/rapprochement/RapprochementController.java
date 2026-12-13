@@ -73,6 +73,15 @@ public class RapprochementController {
 		});
 	}
 
+	// US-26 : état de lettrage des factures du dossier, pour les listes de factures.
+	@GetMapping("/lettrages")
+	public ResponseEntity<Object> lettrages(
+			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
+			@PathVariable String dossierId) {
+		return dansLeDossier(autorisation, dossierId,
+				(compte, numero) -> reponse(service.lettragesDuDossier(compte, numero)));
+	}
+
 	@GetMapping("/factures/{factureId}/rapprochement")
 	public ResponseEntity<Object> deLaFacture(
 			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,

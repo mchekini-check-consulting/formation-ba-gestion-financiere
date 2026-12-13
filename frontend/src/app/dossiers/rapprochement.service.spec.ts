@@ -9,6 +9,7 @@ import {
   formaterEcart,
   nomFacture,
   texteEtatPaiement,
+  texteLettrage,
   texteMotif,
 } from './rapprochement.service';
 
@@ -54,6 +55,9 @@ describe('US-25 Rapprochement : appels au backend', () => {
 
     service.annulerLettrage('42', 5).subscribe();
     expect(http.expectOne('/api/dossiers/42/factures/5/lettrage/annulation').request.method).toBe('POST');
+
+    service.lettrages(42).subscribe();
+    expect(http.expectOne('/api/dossiers/42/lettrages').request.method).toBe('GET');
   });
 });
 
@@ -91,6 +95,15 @@ describe('US-25 Rapprochement : textes affichés', () => {
       'Partiellement payée · reste 20,00 €',
     );
     expect(texteEtatPaiement({ ...lettrage, etat: 'PARTIELLEMENT_PAYEE', resteDu: null })).toBe('Partiellement payée');
+  });
+
+  it('US-26 : texte de la colonne « Lettrage »', () => {
+    expect(texteLettrage(undefined)).toBe('Non lettrée');
+    expect(texteLettrage({ factureId: 1, etat: 'PAYEE', resteDu: 0 })).toBe('Lettrée');
+    expect(texteLettrage({ factureId: 2, etat: 'PARTIELLEMENT_PAYEE', resteDu: null })).toBe('Lettrée');
+    expect(texteLettrage({ factureId: 3, etat: 'PARTIELLEMENT_PAYEE', resteDu: 20 }).replace(/\s/g, ' ')).toBe(
+      'Lettrée partiellement · reste 20,00 €',
+    );
   });
 
   it('nom de la facture : numéro et tiers, sinon le fichier', () => {

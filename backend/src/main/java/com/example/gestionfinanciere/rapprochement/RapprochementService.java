@@ -177,6 +177,16 @@ public class RapprochementService {
 	}
 
 	/**
+	 * US-26 : état de lettrage de chaque facture lettrée du dossier (colonne « Lettrage » des listes de
+	 * factures). Vide si le dossier n'est pas accessible.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<List<EtatLettrageFacture>> lettragesDuDossier(Compte collaborateur, Long dossierId) {
+		return accessible(collaborateur, dossierId, "lettrage.liste").map(
+				d -> lettrages.findByDossierIdAndAnnuleLeIsNull(d.getId()).stream().map(EtatLettrageFacture::de).toList());
+	}
+
+	/**
 	 * US-26 RG3 : annuler le lettrage en cours de la facture. L'annulation est gardée (auteur, date) et le
 	 * rapprochement validé est annulé avec : la facture repasse « À payer », l'opération redevient une
 	 * proposition de Pointéo dans l'onglet Banque.
