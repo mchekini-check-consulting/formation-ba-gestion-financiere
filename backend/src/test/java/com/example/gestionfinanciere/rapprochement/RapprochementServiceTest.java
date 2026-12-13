@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -37,6 +38,7 @@ import com.example.gestionfinanciere.rapprochement.CalculRapprochement.Motif;
 import com.example.gestionfinanciere.rapprochement.CalculRapprochement.Statut;
 
 // US-25 Rapprocher les opérations avec les factures : propositions, validation (RG3), fiche facture.
+// US-26 Lettrer une facture et son paiement : lettrage à la validation (RG1, RG2), annulation (RG3).
 class RapprochementServiceTest {
 
 	private static final Instant MAINTENANT = Instant.parse("2026-11-30T09:00:00Z");
@@ -45,8 +47,9 @@ class RapprochementServiceTest {
 	private final TransactionService transactions = mock(TransactionService.class);
 	private final FactureRepository factures = mock(FactureRepository.class);
 	private final RapprochementRepository rapprochements = mock(RapprochementRepository.class);
+	private final LettrageRepository lettrages = mock(LettrageRepository.class);
 	private final RapprochementService service = new RapprochementService(dossiers, transactions, factures,
-			rapprochements, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+			rapprochements, lettrages, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
 	private final Cabinet cabinet = new Cabinet("Cabinet Test", "123456789", 120, null, MAINTENANT, MAINTENANT);
 	private final Compte lucie = Compte.administrateurDe(cabinet, "lucie@cabinet-test.fr", "x", "Lucie Bernard");
@@ -63,6 +66,7 @@ class RapprochementServiceTest {
 	private final Facture sansOperation = facture(3, Facture.Sens.ACHAT, "Metro", "50.00", JOUR);
 
 	private final List<Rapprochement> enBase = new ArrayList<>();
+	private final List<Lettrage> lettragesEnBase = new ArrayList<>();
 
 	@BeforeEach
 	void base() {
@@ -83,6 +87,20 @@ class RapprochementServiceTest {
 			enBase.add(r);
 			return r;
 		});
+		doAnswer(appel -> enBase.remove(appel.<Rapprochement>getArgument(0))).when(rapprochements)
+				.delete(any(Rapprochement.class));
+		when(lettrages.save(any(Lettrage.class))).thenAnswer(appel -> {
+			Lettrage l = appel.getArgument(0);
+			if (!lettragesEnBase.contains(l)) {
+				lettragesEnBase.add(l);
+			}
+			return l;
+		});
+		when(lettrages.findByDossierIdAndFactureIdAndAnnuleLeIsNull(any(), any())).thenAnswer(appel -> lettragesEnBase
+				.stream().filter(l -> !l.estAnnule() && l.getFacture().getId().equals(appel.getArgument(1)))
+				.findFirst());
+		when(lettrages.findByDossierIdAndFactureIdOrderByLettreLeAscIdAsc(any(), any())).thenAnswer(appel ->
+				lettragesEnBase.stream().filter(l -> l.getFacture().getId().equals(appel.getArgument(1))).toList());
 	}
 
 	@Test
@@ -172,6 +190,96 @@ class RapprochementServiceTest {
 
 		assertEquals(ReconciliationFacture.AUCUNE, service.deLaFacture(lucie, 42L, 3L).orElseThrow());
 		assertTrue(service.deLaFacture(lucie, 42L, 99L).isEmpty());
+	}
+
+	// US-26 CA1 : l'opération EDF validée avec sa facture du même montant -> facture « Payée ».
+	@Test
+	void lettrageDUneFacturePayee() {
+		service.valider(lucie, 42L, "bouchon-22");
+
+		Lettrage lettrage = lettragesEnBase.get(0);
+		assertEquals(factureEdf, lettrage.getFacture());
+		assertEquals(new BigDecimal("186.40"), lettrage.getMontantPaye());
+		assertEquals(lucie, lettrage.getLettrePar());
+		assertEquals(MAINTENANT, lettrage.getLettreLe());
+
+		VueLettrage vue = service.deLaFacture(lucie, 42L, 1L).orElseThrow().lettrage();
+		assertEquals(VueLettrage.EtatPaiement.PAYEE, vue.etat());
+		assertEquals(0, BigDecimal.ZERO.compareTo(vue.resteDu()));
+		assertEquals(0, BigDecimal.ZERO.compareTo(vue.tropVerse()));
+		assertEquals("Lucie Bernard", vue.lettrePar());
+		assertNull(vue.annuleLe());
+	}
+
+	// US-26 CA2 : un virement de 1 480 € pour F-107 de 1 500 € -> « Partiellement payée, reste 20 € ».
+	@Test
+	void lettragePartiel() {
+		service.validerRapprochees(lucie, 42L);
+		assertTrue(lettragesEnBase.stream().noneMatch(l -> l.getFacture().equals(f107)));
+
+		service.valider(lucie, 42L, "bouchon-40");
+		VueLettrage vue = service.deLaFacture(lucie, 42L, 2L).orElseThrow().lettrage();
+		assertEquals(VueLettrage.EtatPaiement.PARTIELLEMENT_PAYEE, vue.etat());
+		assertEquals(new BigDecimal("20.00"), vue.resteDu());
+		assertEquals(new BigDecimal("1480.00"), vue.montantPaye());
+		assertEquals("bouchon-40", vue.reference());
+	}
+
+	// Paiement plus grand que la facture : « Payée », avec le trop-versé.
+	@Test
+	void tropVerse() {
+		Facture petite = facture(4, Facture.Sens.ACHAT, "EDF", "180.00", JOUR);
+		Lettrage lettrage = new Lettrage(new Rapprochement(42L, edf, petite, lucie, MAINTENANT));
+
+		VueLettrage vue = VueLettrage.de(lettrage);
+		assertEquals(VueLettrage.EtatPaiement.PAYEE, vue.etat());
+		assertEquals(0, BigDecimal.ZERO.compareTo(vue.resteDu()));
+		assertEquals(new BigDecimal("6.40"), vue.tropVerse());
+
+		Facture sansMontant = facture(5, Facture.Sens.ACHAT, "EDF", null, JOUR);
+		VueLettrage inconnu = VueLettrage.de(new Lettrage(new Rapprochement(42L, edf, sansMontant, lucie, MAINTENANT)));
+		assertEquals(VueLettrage.EtatPaiement.PAYEE, inconnu.etat());
+		assertNull(inconnu.resteDu());
+		assertNull(inconnu.tropVerse());
+	}
+
+	// US-26 RG3 : annuler le lettrage annule le rapprochement ; l'annulation reste dans l'historique.
+	@Test
+	void annulerLeLettrage() {
+		service.valider(lucie, 42L, "bouchon-22");
+
+		ResultatAnnulationLettrage resultat = service.annulerLettrage(lucie, 42L, 1L);
+
+		assertEquals(ResultatAnnulationLettrage.Issue.ANNULE, resultat.issue());
+		assertTrue(enBase.isEmpty());
+		ReconciliationFacture bloc = resultat.reconciliation();
+		assertNull(bloc.lettrage());
+		assertNull(bloc.validation());
+		// L'opération redevient une proposition de Pointéo.
+		assertEquals(Statut.RAPPROCHEE, bloc.statut());
+		assertEquals("bouchon-22", bloc.operation().reference());
+		assertEquals(1, bloc.historique().size());
+		VueLettrage annule = bloc.historique().get(0);
+		assertEquals("Lucie Bernard", annule.annulePar());
+		assertEquals(MAINTENANT, annule.annuleLe());
+		assertNull(lettragesEnBase.get(0).getRapprochementId());
+
+		// Plus rien à annuler ; revalider lettre à nouveau, l'historique reste.
+		assertEquals(ResultatAnnulationLettrage.Issue.SANS_LETTRAGE,
+				service.annulerLettrage(lucie, 42L, 1L).issue());
+		service.valider(lucie, 42L, "bouchon-22");
+		ReconciliationFacture relettree = service.deLaFacture(lucie, 42L, 1L).orElseThrow();
+		assertEquals(VueLettrage.EtatPaiement.PAYEE, relettree.lettrage().etat());
+		assertEquals(1, relettree.historique().size());
+	}
+
+	@Test
+	void annulationRefusee() {
+		ResultatAnnulationLettrage sansLettrage = service.annulerLettrage(lucie, 42L, 3L);
+		assertEquals(ResultatAnnulationLettrage.Issue.SANS_LETTRAGE, sansLettrage.issue());
+		assertEquals(RapprochementService.MESSAGE_SANS_LETTRAGE, sansLettrage.message());
+		assertEquals(ResultatAnnulationLettrage.Issue.INTROUVABLE, service.annulerLettrage(lucie, 42L, 99L).issue());
+		assertEquals(ResultatAnnulationLettrage.Issue.INTROUVABLE, service.annulerLettrage(lucie, 99L, 1L).issue());
 	}
 
 }

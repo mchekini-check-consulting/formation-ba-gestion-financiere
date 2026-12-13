@@ -27,7 +27,8 @@ import com.example.gestionfinanciere.dossier.DossierController;
 //   POST /dossiers/{id}/rapprochements/validation              valider toutes les « Rapprochée » (RG3)
 //   POST /dossiers/{id}/rapprochements/{reference}/validation  valider une opération (RG3)
 //   GET  /dossiers/{id}/factures/{factureId}/rapprochement     bloc « Réconciliation » de la fiche facture
-// Refus : {"message"} (400 sans facture proposée, 404, 409 déjà validé).
+//   POST /dossiers/{id}/factures/{factureId}/lettrage/annulation  US-26 RG3 annuler le lettrage (bloc à jour)
+// Refus : {"message"} (400 sans facture proposée, 404, 409 déjà validé ou sans lettrage en cours).
 @RestController
 @RequestMapping("/dossiers/{dossierId}")
 public class RapprochementController {
@@ -79,6 +80,26 @@ public class RapprochementController {
 		return dansLeDossier(autorisation, dossierId, (compte, numero) -> DossierController.numero(factureId)
 				.flatMap(facture -> service.deLaFacture(compte, numero, facture))
 				.<ResponseEntity<Object>>map(ResponseEntity::ok).orElseGet(DossierController::introuvable));
+	}
+
+	@PostMapping("/factures/{factureId}/lettrage/annulation")
+	public ResponseEntity<Object> annulerLettrage(
+			@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorisation,
+			@PathVariable String dossierId, @PathVariable String factureId) {
+		return dansLeDossier(autorisation, dossierId, (compte, numero) -> {
+			Optional<Long> facture = DossierController.numero(factureId);
+			if (facture.isEmpty()) {
+				return DossierController.introuvable();
+			}
+			ResultatAnnulationLettrage resultat = service.annulerLettrage(compte, numero, facture.get());
+			return switch (resultat.issue()) {
+				case ANNULE -> ResponseEntity.ok(resultat.reconciliation());
+				case INTROUVABLE -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+						.body(new ErreurResponse(resultat.message()));
+				case SANS_LETTRAGE -> ResponseEntity.status(HttpStatus.CONFLICT)
+						.body(new ErreurResponse(resultat.message()));
+			};
+		});
 	}
 
 	@FunctionalInterface

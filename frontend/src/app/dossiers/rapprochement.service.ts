@@ -45,13 +45,39 @@ export interface ValidationGroupee {
   rapprochements: Rapprochement[];
 }
 
-/** Bloc « Réconciliation » de la fiche facture ; operation null : aucune opération rapprochée. */
+/** US-26 RG1, RG2 : état de paiement d'une facture lettrée. */
+export type EtatPaiement = 'PAYEE' | 'PARTIELLEMENT_PAYEE';
+
+/**
+ * US-26 Lettrage d'une facture avec son paiement : état, reste dû et trop-versé (null si le montant TTC
+ * n'est pas connu), le paiement, qui l'a lettré et, s'il est annulé (RG3), qui l'a annulé.
+ */
+export interface Lettrage {
+  etat: EtatPaiement;
+  montantPaye: number;
+  resteDu: number | null;
+  tropVerse: number | null;
+  reference: string;
+  dateOperation: string;
+  libelle: string;
+  lettrePar: string;
+  lettreLe: string;
+  annulePar: string | null;
+  annuleLe: string | null;
+}
+
+/**
+ * Bloc « Réconciliation » de la fiche facture ; operation null : aucune opération rapprochée.
+ * US-26 : lettrage en cours (null : « À payer ») et lettrages annulés (RG3, du plus ancien au plus récent).
+ */
 export interface ReconciliationFacture {
   operation: { reference: string; date: string; libelle: string; montant: number } | null;
   statut: StatutRapprochement | null;
   motif: MotifRapprochement | null;
   ecart: number | null;
   validation: ValidationRapprochement | null;
+  lettrage: Lettrage | null;
+  historique: Lettrage[];
 }
 
 /** US-25 Rapprochement des opérations avec les factures : appels au backend (via le gateway). */
@@ -80,6 +106,27 @@ export class RapprochementService {
   deLaFacture(dossierId: number | string, factureId: number | string): Observable<ReconciliationFacture> {
     return this.http.get<ReconciliationFacture>(`${this.url}/${dossierId}/factures/${factureId}/rapprochement`);
   }
+
+  /** US-26 RG3 : annuler le lettrage de la facture (et son rapprochement) ; renvoie le bloc à jour. */
+  annulerLettrage(dossierId: number | string, factureId: number | string): Observable<ReconciliationFacture> {
+    return this.http.post<ReconciliationFacture>(
+      `${this.url}/${dossierId}/factures/${factureId}/lettrage/annulation`,
+      null,
+    );
+  }
+}
+
+/** US-26 : « Payée », « Partiellement payée · reste 20,00 € », ou « À payer » sans lettrage en cours. */
+export function texteEtatPaiement(lettrage: Lettrage | null): string {
+  if (!lettrage) {
+    return 'À payer';
+  }
+  if (lettrage.etat === 'PARTIELLEMENT_PAYEE') {
+    return lettrage.resteDu === null
+      ? 'Partiellement payée'
+      : `Partiellement payée · reste ${EUROS.format(lettrage.resteDu)}`;
+  }
+  return 'Payée';
 }
 
 /** RG2 : libellés des statuts. */

@@ -22,6 +22,36 @@
     } @else {
       <p class="muted">{{ aucune }}</p>
     }
+
+    <!-- US-26 Lettrage : état de paiement de la facture -->
+    <div class="paiement">
+      <span class="etat-paiement" [attr.data-etat]="r.lettrage?.etat ?? 'A_PAYER'">{{ etatPaiement(r.lettrage) }}</span>
+      @if (r.lettrage) {
+        <button type="button" class="bouton bouton--secondaire" [disabled]="annulationEnCours()" (click)="annuler()">
+          Annuler le lettrage
+        </button>
+      }
+    </div>
+    @if (r.lettrage; as l) {
+      <p class="muted">Lettrée par {{ l.lettrePar }} le {{ jour(l.lettreLe) }} · paiement de {{ montant(l.montantPaye) }}</p>
+      @if (l.tropVerse) {
+        <p class="motif">Trop-versé de {{ montant(l.tropVerse) }}</p>
+      }
+    }
+    @if (alerte(); as a) {
+      <p class="alerte" role="alert">{{ a }}</p>
+    }
+    @if (r.historique.length > 0) {
+      <h3 class="titre-historique">Lettrages annulés</h3>
+      <ul class="historique">
+        @for (h of r.historique; track $index) {
+          <li>
+            Paiement de {{ montant(h.montantPaye) }} du {{ date(h.dateOperation) }} · lettré par {{ h.lettrePar }} le
+            {{ jour(h.lettreLe) }}, annulé par {{ h.annulePar }} le {{ jour(h.annuleLe!) }}
+          </li>
+        }
+      </ul>
+    }
   } @else {
     <!-- Chargement : squelette (même encombrement que la liste, pas de saut de page). -->
     <div class="squelette" role="status" aria-busy="true">

@@ -111,4 +111,27 @@ class RapprochementControllerTest {
 		assertEquals(ReconciliationFacture.AUCUNE, fiche.getBody());
 	}
 
+	// US-26 RG3 : annulation du lettrage -> bloc à jour, 404 ou 409.
+	@Test
+	void annulerLeLettrage() {
+		connecte();
+		ReconciliationFacture bloc = ReconciliationFacture.AUCUNE;
+		when(service.annulerLettrage(jean, 42L, 5L))
+				.thenReturn(new ResultatAnnulationLettrage(ResultatAnnulationLettrage.Issue.ANNULE, null, bloc));
+		when(service.annulerLettrage(jean, 42L, 6L)).thenReturn(ResultatAnnulationLettrage
+				.refuse(ResultatAnnulationLettrage.Issue.SANS_LETTRAGE, RapprochementService.MESSAGE_SANS_LETTRAGE));
+		when(service.annulerLettrage(jean, 42L, 7L)).thenReturn(ResultatAnnulationLettrage
+				.refuse(ResultatAnnulationLettrage.Issue.INTROUVABLE, RapprochementService.MESSAGE_FACTURE_INTROUVABLE));
+
+		ResponseEntity<Object> annule = controller.annulerLettrage(AUTORISATION, "42", "5");
+		assertEquals(HttpStatus.OK, annule.getStatusCode());
+		assertEquals(bloc, annule.getBody());
+		ResponseEntity<Object> conflit = controller.annulerLettrage(AUTORISATION, "42", "6");
+		assertEquals(HttpStatus.CONFLICT, conflit.getStatusCode());
+		assertEquals(new ErreurResponse(RapprochementService.MESSAGE_SANS_LETTRAGE), conflit.getBody());
+		assertEquals(HttpStatus.NOT_FOUND, controller.annulerLettrage(AUTORISATION, "42", "7").getStatusCode());
+		assertEquals(HttpStatus.NOT_FOUND, controller.annulerLettrage(AUTORISATION, "42", "abc").getStatusCode());
+		assertEquals(HttpStatus.NOT_FOUND, controller.annulerLettrage(AUTORISATION, "abc", "5").getStatusCode());
+	}
+
 }

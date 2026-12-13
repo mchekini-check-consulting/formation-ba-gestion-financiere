@@ -8,6 +8,7 @@ import {
   compter,
   formaterEcart,
   nomFacture,
+  texteEtatPaiement,
   texteMotif,
 } from './rapprochement.service';
 
@@ -50,6 +51,9 @@ describe('US-25 Rapprochement : appels au backend', () => {
 
     service.deLaFacture('42', 5).subscribe();
     expect(http.expectOne('/api/dossiers/42/factures/5/rapprochement').request.method).toBe('GET');
+
+    service.annulerLettrage('42', 5).subscribe();
+    expect(http.expectOne('/api/dossiers/42/factures/5/lettrage/annulation').request.method).toBe('POST');
   });
 });
 
@@ -65,6 +69,28 @@ describe('US-25 Rapprochement : textes affichés', () => {
     expect(texteMotif({ motif: null, ecart: 0 })).toBeNull();
     expect(texteMotif({ motif: null, ecart: null })).toBeNull();
     expect(simple(formaterEcart(0.5))).toBe('0,50 €');
+  });
+
+  it('US-26 : état de paiement affiché', () => {
+    const lettrage = {
+      etat: 'PAYEE' as const,
+      montantPaye: 186.4,
+      resteDu: 0,
+      tropVerse: 0,
+      reference: 'bouchon-22',
+      dateOperation: '2026-06-14',
+      libelle: 'PRLV SEPA EDF',
+      lettrePar: 'Lucie Bernard',
+      lettreLe: '2026-06-21T09:00:00Z',
+      annulePar: null,
+      annuleLe: null,
+    };
+    expect(texteEtatPaiement(null)).toBe('À payer');
+    expect(texteEtatPaiement(lettrage)).toBe('Payée');
+    expect(simple(texteEtatPaiement({ ...lettrage, etat: 'PARTIELLEMENT_PAYEE', resteDu: 20 }))).toBe(
+      'Partiellement payée · reste 20,00 €',
+    );
+    expect(texteEtatPaiement({ ...lettrage, etat: 'PARTIELLEMENT_PAYEE', resteDu: null })).toBe('Partiellement payée');
   });
 
   it('nom de la facture : numéro et tiers, sinon le fichier', () => {
