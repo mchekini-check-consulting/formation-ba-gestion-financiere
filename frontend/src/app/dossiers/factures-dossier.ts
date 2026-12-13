@@ -3,6 +3,7 @@ import { Component, OnChanges, OnDestroy, computed, inject, input, signal } from
 import { RouterLink } from '@angular/router';
 import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { FICHIERS_MAX, refusAvantEnvoi } from '../espace/espace-client.service';
+import { EtatLettrageFacture, RapprochementService, texteLettrage } from './rapprochement.service';
 import {
   FactureService,
   LIBELLES_LECTURE,
@@ -81,6 +82,7 @@ interface Changement {
 })
 export class FacturesDossier implements OnChanges, OnDestroy {
   private readonly factures = inject(FactureService);
+  private readonly rapprochements = inject(RapprochementService);
   readonly dossierId = input.required<number>();
   readonly sens = input.required<Sens>();
   protected readonly liste = signal<ListeFactures | null>(null);
@@ -101,6 +103,9 @@ export class FacturesDossier implements OnChanges, OnDestroy {
   protected readonly sources = SOURCES;
   protected readonly libellesLecture = LIBELLES_LECTURE;
   protected readonly pastillesLecture = PASTILLES_LECTURE;
+  /** US-26 : colonne « Lettrage » ; null tant que l'état de lettrage n'est pas connu (ou indisponible). */
+  protected readonly lettrages = signal<Map<number, EtatLettrageFacture> | null>(null);
+  protected readonly texteLettrage = texteLettrage;
   private suivi: ReturnType<typeof setTimeout> | null = null;
 
   ngOnChanges(): void {
@@ -121,6 +126,17 @@ export class FacturesDossier implements OnChanges, OnDestroy {
       next: (liste) => this.recevoir(liste),
       error: () => this.erreur.set(MESSAGE_INDISPONIBLE),
     });
+    this.lettrages.set(null);
+    this.rapprochements.lettrages(this.dossierId()).subscribe({
+      next: (etats) => this.lettrages.set(new Map(etats.map((e) => [e.factureId, e]))),
+      // Indisponible : la colonne affiche « — », le reste de la liste reste utilisable.
+      error: () => this.lettrages.set(null),
+    });
+  }
+
+  /** US-26 : état de lettrage d'une facture, absent si elle n'est pas lettrée. */
+  protected lettrage(id: number): EtatLettrageFacture | undefined {
+    return this.lettrages()?.get(id);
   }
 
   private recevoir(liste: ListeFactures): void {

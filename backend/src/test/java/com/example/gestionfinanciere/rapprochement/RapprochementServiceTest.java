@@ -99,6 +99,8 @@ class RapprochementServiceTest {
 		when(lettrages.findByDossierIdAndFactureIdAndAnnuleLeIsNull(any(), any())).thenAnswer(appel -> lettragesEnBase
 				.stream().filter(l -> !l.estAnnule() && l.getFacture().getId().equals(appel.getArgument(1)))
 				.findFirst());
+		when(lettrages.findByDossierIdAndAnnuleLeIsNull(any())).thenAnswer(
+				appel -> lettragesEnBase.stream().filter(l -> !l.estAnnule()).toList());
 		when(lettrages.findByDossierIdAndFactureIdOrderByLettreLeAscIdAsc(any(), any())).thenAnswer(appel ->
 				lettragesEnBase.stream().filter(l -> l.getFacture().getId().equals(appel.getArgument(1))).toList());
 	}
@@ -209,6 +211,26 @@ class RapprochementServiceTest {
 		assertEquals(0, BigDecimal.ZERO.compareTo(vue.tropVerse()));
 		assertEquals("Lucie Bernard", vue.lettrePar());
 		assertNull(vue.annuleLe());
+	}
+
+	// US-26 : colonne « Lettrage » des listes : seules les factures lettrées, avec leur état ; une facture
+	// dont le lettrage est annulé n'y est plus ; dossier inaccessible -> vide.
+	@Test
+	void lettragesDuDossier() {
+		assertEquals(List.of(), service.lettragesDuDossier(lucie, 42L).orElseThrow());
+
+		service.valider(lucie, 42L, "bouchon-22");
+		service.valider(lucie, 42L, "bouchon-40");
+		List<EtatLettrageFacture> etats = service.lettragesDuDossier(lucie, 42L).orElseThrow();
+		assertEquals(2, etats.size());
+		assertEquals(new EtatLettrageFacture(1L, VueLettrage.EtatPaiement.PAYEE, new BigDecimal("0.00")), etats.get(0));
+		assertEquals(new EtatLettrageFacture(2L, VueLettrage.EtatPaiement.PARTIELLEMENT_PAYEE, new BigDecimal("20.00")),
+				etats.get(1));
+
+		service.annulerLettrage(lucie, 42L, 1L);
+		assertEquals(List.of(2L),
+				service.lettragesDuDossier(lucie, 42L).orElseThrow().stream().map(EtatLettrageFacture::factureId).toList());
+		assertTrue(service.lettragesDuDossier(lucie, 99L).isEmpty());
 	}
 
 	// US-26 CA2 : un virement de 1 480 € pour F-107 de 1 500 € -> « Partiellement payée, reste 20 € ».

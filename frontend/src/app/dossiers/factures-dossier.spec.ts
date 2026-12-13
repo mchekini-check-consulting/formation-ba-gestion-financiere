@@ -43,7 +43,11 @@ describe('US-12 Factures d’un dossier', () => {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Jean Dupont' });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // US-26 : état de lettrage chargé avec la liste ; les tests qui ne le regardent pas le laissent vide.
+    http.match((r) => r.url.endsWith('/lettrages')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   async function afficher(sens: Sens, factures: LigneFacture[]) {
     const fixture: ComponentFixture<FacturesDossier> = TestBed.createComponent(FacturesDossier);
@@ -66,8 +70,8 @@ describe('US-12 Factures d’un dossier', () => {
   it('RG2 et RG3 : fichier, date de dépôt, déposée par, « Reçue », badge « Nouvelle »', async () => {
     const { page } = await afficher('ACHAT', [TICKET, ELECTRICITE]);
     expect(lignes(page)).toEqual([
-      ['ticket-fournitures.jpgNouvelle', '—', '—', '—', '08/11/2026 à 10:05', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
-      ['facture-electricite-octobre.pdf', '—', '—', '—', '05/11/2026 à 10:00', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
+      ['ticket-fournitures.jpgNouvelle', '—', '—', '—', '—', '08/11/2026 à 10:05', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
+      ['facture-electricite-octobre.pdf', '—', '—', '—', '—', '05/11/2026 à 10:00', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
     ]);
     expect(page.querySelectorAll('.badge--nouvelle')).toHaveLength(1);
     // US-13 RG1 : un clic sur le fichier ouvre son aperçu.
@@ -259,6 +263,34 @@ describe('US-12 Factures d’un dossier', () => {
     });
   });
 
+  it('US-26 : colonne « Lettrage » : lettrée, lettrée partiellement avec le reste dû, non lettrée', async () => {
+    const METRO: LigneFacture = { ...TICKET, id: 3, nomFichier: 'metro.pdf', nouvelle: false };
+    const { fixture, page } = await afficher('ACHAT', [TICKET, ELECTRICITE, METRO]);
+    const entetes = Array.from(page.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(entetes[4]).toBe('Lettrage');
+    http.expectOne('/api/dossiers/42/lettrages').flush([
+      { factureId: 1, etat: 'PAYEE', resteDu: 0 },
+      { factureId: 3, etat: 'PARTIELLEMENT_PAYEE', resteDu: 20 },
+    ]);
+    await fixture.whenStable();
+    const colonne = Array.from(page.querySelectorAll<HTMLElement>('.lettrage'));
+    expect(colonne.map((e) => e.textContent?.replace(/\s/g, ' ').trim())).toEqual([
+      'Non lettrée',
+      'Lettrée',
+      'Lettrée partiellement · reste 20,00 €',
+    ]);
+    expect(colonne.map((e) => e.dataset['etat'])).toEqual(['NON_LETTREE', 'PAYEE', 'PARTIELLEMENT_PAYEE']);
+  });
+
+  it('US-26 : état de lettrage indisponible -> « — », la liste reste affichée', async () => {
+    const { fixture, page } = await afficher('ACHAT', [ELECTRICITE]);
+    http.expectOne('/api/dossiers/42/lettrages').flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    expect(page.querySelector('.lettrage')).toBeNull();
+    expect(lignes(page)[0][4]).toBe('—');
+    expect(lignes(page)[0][0]).toBe('facture-electricite-octobre.pdf');
+  });
+
   it('date de dépôt à l’heure de Paris', () => {
     expect(formaterDepot('2026-07-01T22:30:00Z')).toBe('02/07/2026 à 00:30');
   });
@@ -286,7 +318,7 @@ describe('US-12 Factures d’un dossier', () => {
     it('RG6 : statut de la lecture et pastille « À vérifier » dans l’onglet fournisseurs', async () => {
       const { page } = await afficher('ACHAT', [LUE, ECHOUEE]);
       expect(page.querySelector('thead')?.textContent).toContain('Lecture');
-      expect(lignes(page).map((l) => l[8])).toEqual(['LueÀ vérifier', 'Lecture échouée']);
+      expect(lignes(page).map((l) => l[9])).toEqual(['LueÀ vérifier', 'Lecture échouée']);
       expect(page.querySelector('.pastille--lue')).not.toBeNull();
       expect(page.querySelector('.pastille--lecture-echouee')).not.toBeNull();
       expect(page.querySelectorAll('.badge--a-verifier')).toHaveLength(1);
@@ -295,19 +327,19 @@ describe('US-12 Factures d’un dossier', () => {
     it('US-54 RG1 : statut de la lecture aussi dans l’onglet Factures clients', async () => {
       const { page } = await afficher('VENTE', [{ ...TICKET, lecture: 'LUE', lectureAVerifier: true }]);
       expect(page.querySelector('thead')?.textContent).toContain('Lecture');
-      expect(lignes(page)[0][8]).toBe('LueÀ vérifier');
+      expect(lignes(page)[0][9]).toBe('LueÀ vérifier');
     });
 
     it('RG1 : la liste se met à jour toute seule jusqu’à la fin de la lecture', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { fixture, page } = await afficher('ACHAT', [EN_LECTURE]);
-      expect(lignes(page)[0][8]).toBe('Lecture en cours');
+      expect(lignes(page)[0][9]).toBe('Lecture en cours');
 
       // Échec passager : la liste reste affichée, nouvel essai plus tard.
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS);
       http.expectOne(LISTE).flush('', { status: 503, statusText: 'KO' });
       await fixture.whenStable();
-      expect(lignes(page)[0][8]).toBe('Lecture en cours');
+      expect(lignes(page)[0][9]).toBe('Lecture en cours');
 
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS);
       http.expectOne(LISTE).flush({ factures: [EN_LECTURE] });
@@ -317,7 +349,7 @@ describe('US-12 Factures d’un dossier', () => {
       http.expectOne(LISTE).flush({ factures: [{ ...EN_LECTURE, lecture: 'LUE' }] });
       await fixture.whenStable();
       expect(page.textContent).not.toContain('Chargement…');
-      expect(lignes(page)[0][8]).toBe('Lue');
+      expect(lignes(page)[0][9]).toBe('Lue');
 
       // Plus de lecture en cours : plus d'appel.
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS * 3);
@@ -344,7 +376,7 @@ describe('US-12 Factures d’un dossier', () => {
       select.dispatchEvent(new Event('change'));
       suivi.flush({ factures: [{ ...EN_LECTURE, lecture: 'LUE' }] });
       await fixture.whenStable();
-      expect(lignes(page)[0][8]).toBe('Lecture en cours');
+      expect(lignes(page)[0][9]).toBe('Lecture en cours');
 
       fixture.destroy();
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS * 3);
@@ -366,7 +398,11 @@ describe('US-52 Importer des factures depuis le dossier', () => {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Lucie Moreau' });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // US-26 : état de lettrage chargé avec la liste ; les tests qui ne le regardent pas le laissent vide.
+    http.match((r) => r.url.endsWith('/lettrages')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   const IMPORTEE: LigneFacture = {
     id: 9,

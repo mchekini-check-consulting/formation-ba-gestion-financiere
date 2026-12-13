@@ -108,6 +108,11 @@ export class RapprochementService {
   }
 
   /** US-26 RG3 : annuler le lettrage de la facture (et son rapprochement) ; renvoie le bloc à jour. */
+  /** US-26 : état de lettrage des factures lettrées du dossier (colonne « Lettrage » des listes). */
+  lettrages(dossierId: number | string): Observable<EtatLettrageFacture[]> {
+    return this.http.get<EtatLettrageFacture[]>(`${this.url}/${dossierId}/lettrages`);
+  }
+
   annulerLettrage(dossierId: number | string, factureId: number | string): Observable<ReconciliationFacture> {
     return this.http.post<ReconciliationFacture>(
       `${this.url}/${dossierId}/factures/${factureId}/lettrage/annulation`,
@@ -117,6 +122,24 @@ export class RapprochementService {
 }
 
 /** US-26 : « Payée », « Partiellement payée · reste 20,00 € », ou « À payer » sans lettrage en cours. */
+/** US-26 : une facture lettrée (une facture absente de la liste n'est pas lettrée). */
+export interface EtatLettrageFacture {
+  factureId: number;
+  etat: EtatPaiement;
+  resteDu: number | null;
+}
+
+/** Colonne « Lettrage » : « Lettrée », « Lettrée partiellement · reste X € » ou « Non lettrée ». */
+export function texteLettrage(etat: EtatLettrageFacture | undefined): string {
+  if (!etat) {
+    return 'Non lettrée';
+  }
+  if (etat.etat === 'PAYEE' || etat.resteDu === null) {
+    return 'Lettrée';
+  }
+  return `Lettrée partiellement · reste ${EUROS.format(etat.resteDu)}`;
+}
+
 export function texteEtatPaiement(lettrage: Lettrage | null): string {
   if (!lettrage) {
     return 'À payer';

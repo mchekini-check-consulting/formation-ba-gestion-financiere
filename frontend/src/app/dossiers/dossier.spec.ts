@@ -35,7 +35,11 @@ describe('US-11 Ouvrir un dossier', () => {
     TestBed.inject(SessionService).ouvrir({ jeton: 'jeton', role: 'COLLABORATEUR', nomAffiche: 'Jean Dupont' });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // US-26 : état de lettrage chargé avec la liste des factures ; non regardé ici.
+    http.match((r) => r.url.endsWith('/lettrages')).forEach((r) => r.flush([]));
+    http.verify();
+  });
 
   async function ouvrir(reponse: DossierClient = FLEURS) {
     const fixture = TestBed.createComponent(Dossier);
