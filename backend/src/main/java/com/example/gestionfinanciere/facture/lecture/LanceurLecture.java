@@ -55,11 +55,12 @@ public class LanceurLecture {
 
 	private ResultatLecture lectureHabituelle(FactureALire facture) {
 		FichierFacture fichier = facture.fichier();
-		String texte = extracteur.texte(fichier.contenu(), fichier.typeFichier());
+		ExtracteurTexte.TexteLu lu = extracteur.texte(fichier.contenu(), fichier.typeFichier());
 		// US-54 : facture client, le tiers est le destinataire et la contrepartie un compte de produit.
-		return facture.sens() == Facture.Sens.VENTE
-				? AnalyseurFacture.analyserFactureClient(texte, facture.entrepriseDuDossier())
-				: AnalyseurFacture.analyser(texte);
+		ResultatLecture resultat = facture.sens() == Facture.Sens.VENTE
+				? AnalyseurFacture.analyserFactureClient(lu.texte(), facture.entrepriseDuDossier())
+				: AnalyseurFacture.analyser(lu.texte());
+		return resultat.avecParIa(lu.parIa());
 	}
 
 }

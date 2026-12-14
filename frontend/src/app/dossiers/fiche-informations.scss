@@ -161,6 +161,22 @@ $gris: var(--color-text-muted);
   font-weight: 700;
 }
 
+// Case en lecture seule : facture lue par une intelligence artificielle.
+.par-ia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: var(--font-size-sm);
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-primary);
+  }
+}
+
 .modification {
   margin-bottom: 12px;
   font-size: var(--font-size-sm);

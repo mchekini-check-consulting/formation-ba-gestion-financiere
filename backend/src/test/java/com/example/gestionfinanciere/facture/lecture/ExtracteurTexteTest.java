@@ -1,6 +1,7 @@
 package com.example.gestionfinanciere.facture.lecture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -46,7 +47,7 @@ class ExtracteurTexteTest {
 	// CA1 : la facture EDF d'exemple est un PDF texte : lue sans OCR, champs retrouvés.
 	@Test
 	void pdfTexteSansOcr() throws IOException {
-		String texte = extracteur.texte(exemple("facture-electricite-octobre.pdf"), "application/pdf");
+		String texte = extracteur.texte(exemple("facture-electricite-octobre.pdf"), "application/pdf").texte();
 
 		assertTrue(texte.contains("F-2026-0611"));
 		ResultatLecture lu = AnalyseurFacture.analyser(texte);
@@ -61,10 +62,25 @@ class ExtracteurTexteTest {
 	void pdfScanne() throws IOException {
 		when(ocr.lire(any(), eq("image/png"))).thenReturn(Optional.of("Total TTC 12,00"));
 
-		String texte = extracteur.texte(pdfSansTexte(4), "application/pdf");
+		String texte = extracteur.texte(pdfSansTexte(4), "application/pdf").texte();
 
 		verify(ocr, times(ExtracteurTexte.PAGES_MAX)).lire(any(), eq("image/png"));
 		assertTrue(texte.contains("Total TTC 12,00"));
+	}
+
+	// Lu par une IA : seulement si le moteur en est une et qu'il a trouvé du texte ; jamais un PDF avec texte.
+	@Test
+	void texteLuParIa() throws IOException {
+		byte[] png = { 1 };
+		when(ocr.lire(any(), eq("image/png"))).thenReturn(Optional.of("TOTAL 4,50"));
+		when(ocr.lire(any(), eq("image/gif"))).thenReturn(Optional.empty());
+		assertFalse(extracteur.texte(png, "image/png").parIa());
+
+		when(ocr.parIa()).thenReturn(true);
+		assertTrue(extracteur.texte(png, "image/png").parIa());
+		assertTrue(extracteur.texte(pdfSansTexte(1), "application/pdf").parIa());
+		assertFalse(extracteur.texte(png, "image/gif").parIa());
+		assertFalse(extracteur.texte(exemple("facture-electricite-octobre.pdf"), "application/pdf").parIa());
 	}
 
 	// Images pour Azure : photo telle quelle, pages du PDF (3 au plus) ; fichier illisible : aucune.
@@ -88,14 +104,14 @@ class ExtracteurTexteTest {
 	void imageEtCasSansTexte() {
 		byte[] png = "PNG".getBytes(StandardCharsets.US_ASCII);
 		when(ocr.lire(png, "image/png")).thenReturn(Optional.of("TOTAL 4,50"));
-		assertEquals("TOTAL 4,50", extracteur.texte(png, "image/png"));
+		assertEquals("TOTAL 4,50", extracteur.texte(png, "image/png").texte());
 
 		when(ocr.lire(png, "image/jpeg")).thenReturn(Optional.empty());
-		assertEquals("", extracteur.texte(png, "image/jpeg"));
-		assertEquals("", extracteur.texte("pas un pdf".getBytes(StandardCharsets.US_ASCII), "application/pdf"));
-		assertEquals("", extracteur.texte(png, "text/plain"));
-		assertEquals("", extracteur.texte(null, "image/png"));
-		assertEquals("", extracteur.texte(png, null));
+		assertEquals("", extracteur.texte(png, "image/jpeg").texte());
+		assertEquals("", extracteur.texte("pas un pdf".getBytes(StandardCharsets.US_ASCII), "application/pdf").texte());
+		assertEquals("", extracteur.texte(png, "text/plain").texte());
+		assertEquals("", extracteur.texte(null, "image/png").texte());
+		assertEquals("", extracteur.texte(png, null).texte());
 	}
 
 }

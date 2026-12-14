@@ -60,6 +60,8 @@ export interface LigneFacture {
   nomTiers: string | null;
   dateEmission: string | null;
   montantTtc: number | null;
+  /** Lue par une intelligence artificielle ; null si la facture n'est pas lue ou si on ne le sait pas. */
+  lectureParIa: boolean | null;
 }
 
 /** US-53 RG6 : statut de la lecture automatique d'une facture fournisseur. */
@@ -141,6 +143,8 @@ export interface Lecture {
   libelleContrepartie: string | null;
   aVerifier: ChampFacture[];
   aRenseigner: ChampFacture[];
+  /** Lue par une intelligence artificielle ; null si on ne le sait pas. */
+  parIa: boolean | null;
 }
 
 /** US-56 : ligne d'une écriture ; libelleCompte : libellé du compte dans le plan du dossier. */

@@ -63,6 +63,7 @@
             <th scope="col" class="montant">TTC</th>
             <!-- US-26 : lettrage de la facture avec son paiement -->
             <th scope="col">Lettrage</th>
+            <th scope="col">Lue par IA</th>
             <th scope="col">Déposée le</th>
             <th scope="col">Déposée par</th>
             <th scope="col">Source</th>
@@ -89,6 +90,13 @@
                   <span class="lettrage" [attr.data-etat]="lettrage(f.id)?.etat ?? 'NON_LETTREE'">{{ texteLettrage(lettrage(f.id)) }}</span>
                 } @else {
                   <span class="muted">—</span>
+                }
+              </td>
+              <td class="par-ia">
+                @if (f.lectureParIa === null) {
+                  <span class="muted">—</span>
+                } @else {
+                  <input type="checkbox" disabled [checked]="f.lectureParIa" [attr.aria-label]="'Lue par IA : ' + f.nomFichier" />
                 }
               </td>
               <td>{{ depot(f) }}</td>

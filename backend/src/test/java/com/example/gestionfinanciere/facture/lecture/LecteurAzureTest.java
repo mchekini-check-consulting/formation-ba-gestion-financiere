@@ -107,6 +107,7 @@ class LecteurAzureTest {
 		assertEquals("606", lu.compteContrepartie());
 		assertEquals(Set.of(ChampFacture.COMPTE_CONTREPARTIE), lu.aVerifier());
 		assertTrue(lu.aRenseigner().isEmpty());
+		assertTrue(lu.parIa());
 	}
 
 	// Demande envoyée : adresse, clé, modèle, format imposé, image et comptes de charge seulement.

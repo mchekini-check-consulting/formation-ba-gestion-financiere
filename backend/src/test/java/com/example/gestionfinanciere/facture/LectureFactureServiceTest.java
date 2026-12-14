@@ -207,13 +207,14 @@ class LectureFactureServiceTest {
 		FichierFacture pdf = new FichierFacture("edf.pdf", "application/pdf", new byte[] { 1 });
 		FactureALire fichier = new FactureALire(pdf, Facture.Sens.ACHAT, "Boulangerie Martin");
 		when(lectures.factureALire(5L)).thenReturn(Optional.of(fichier));
-		when(extracteur.texte(any(), any())).thenReturn(EDF);
+		when(extracteur.texte(any(), any())).thenReturn(new ExtracteurTexte.TexteLu(EDF, false));
 
 		lanceur.lancer(new DemandeLecture(5L));
 		ArgumentCaptor<ResultatLecture> resultat = ArgumentCaptor.forClass(ResultatLecture.class);
 		verify(lectures).enregistrer(org.mockito.ArgumentMatchers.eq(5L), resultat.capture(), any());
 		assertTrue(resultat.getValue().lisible());
 		assertEquals("FOURNISSEUR", resultat.getValue().typeTiers());
+		assertFalse(resultat.getValue().parIa());
 
 		// US-54 : facture client lue comme telle.
 		when(lectures.factureALire(9L))
@@ -249,6 +250,24 @@ class LectureFactureServiceTest {
 
 		verify(lectures).enregistrer(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.eq(lu), any());
 		verify(extracteur, never()).texte(any(), any());
+	}
+
+	// Lue par une IA : oui, non, ou vide tant que la facture n'est pas lue et si la lecture échoue.
+	@Test
+	void lueParIa() {
+		Facture facture = facture(Facture.Sens.ACHAT);
+		facture.demarrerLecture();
+		assertNull(LigneFacture.de(facture).lectureParIa());
+
+		facture.terminerLecture(AnalyseurFacture.analyser(EDF).avecParIa(true), MAINTENANT);
+		assertEquals(Boolean.TRUE, LigneFacture.de(facture).lectureParIa());
+		assertEquals(Boolean.TRUE, VueFacture.de(facture, List.of()).lecture().parIa());
+
+		facture.terminerLecture(AnalyseurFacture.analyser(EDF), MAINTENANT);
+		assertEquals(Boolean.FALSE, VueFacture.de(facture, List.of()).lecture().parIa());
+
+		facture.terminerLecture(ResultatLecture.illisible().avecParIa(true), MAINTENANT);
+		assertNull(VueFacture.de(facture, List.of()).lecture().parIa());
 	}
 
 	// US-54 CA2 : plusieurs taux : « Multiple », détail par taux enregistré puis remplacé à la lecture suivante.

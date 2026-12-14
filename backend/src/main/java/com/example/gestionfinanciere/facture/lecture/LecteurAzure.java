@@ -172,7 +172,7 @@ public class LecteurAzure {
 				LOG.warn("Azure OpenAI : réponse sans contenu, lecture habituelle utilisée");
 				return Optional.empty();
 			}
-			ResultatLecture resultat = resultat(json.readTree(contenu), facture);
+			ResultatLecture resultat = resultat(json.readTree(contenu), facture).avecParIa(true);
 			LOG.info("Azure OpenAI : facture analysée");
 			return Optional.of(resultat);
 		} catch (InterruptedException e) {

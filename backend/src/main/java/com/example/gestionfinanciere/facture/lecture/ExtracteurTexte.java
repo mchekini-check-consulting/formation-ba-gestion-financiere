@@ -38,14 +38,24 @@ public class ExtracteurTexte {
 		this.ocr = ocr;
 	}
 
-	public String texte(byte[] contenu, String typeFichier) {
+	// Texte de la facture ; parIa : recopié d'une image par une intelligence artificielle.
+	public record TexteLu(String texte, boolean parIa) {
+
+		static final TexteLu AUCUN = new TexteLu("", false);
+	}
+
+	public TexteLu texte(byte[] contenu, String typeFichier) {
 		if (contenu == null || typeFichier == null) {
-			return "";
+			return TexteLu.AUCUN;
 		}
 		if (PDF.equals(typeFichier)) {
 			return textePdf(contenu);
 		}
-		return typeFichier.startsWith("image/") ? ocr.lire(contenu, typeFichier).orElse("") : "";
+		return typeFichier.startsWith("image/") ? parOcr(ocr.lire(contenu, typeFichier).orElse("")) : TexteLu.AUCUN;
+	}
+
+	private TexteLu parOcr(String texte) {
+		return new TexteLu(texte, !texte.isEmpty() && ocr.parIa());
 	}
 
 	// Page de facture prête à envoyer à Azure. Jamais son contenu dans les logs (toString).
@@ -92,11 +102,11 @@ public class ExtracteurTexte {
 		}
 	}
 
-	private String textePdf(byte[] contenu) {
+	private TexteLu textePdf(byte[] contenu) {
 		try (PDDocument document = Loader.loadPDF(contenu)) {
 			String texte = new PDFTextStripper().getText(document);
 			if (!texte.isBlank()) {
-				return texte;
+				return new TexteLu(texte, false);
 			}
 			StringBuilder lu = new StringBuilder();
 			PDFRenderer rendu = new PDFRenderer(document);
@@ -106,10 +116,10 @@ public class ExtracteurTexte {
 				ImageIO.write(image, "png", png);
 				ocr.lire(png.toByteArray(), PNG).ifPresent(texteOcr -> lu.append(texteOcr).append('\n'));
 			}
-			return lu.toString();
+			return parOcr(lu.toString());
 		} catch (IOException e) {
 			// PDF abîmé ou protégé : rien à lire.
-			return "";
+			return TexteLu.AUCUN;
 		}
 	}
 
