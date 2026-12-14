@@ -67,6 +67,22 @@ class ExtracteurTexteTest {
 		assertTrue(texte.contains("Total TTC 12,00"));
 	}
 
+	// Images pour Azure : photo telle quelle, pages du PDF (3 au plus) ; fichier illisible : aucune.
+	@Test
+	void pagesPourAzure() throws IOException {
+		byte[] png = { 1, 2 };
+		ExtracteurTexte.PageImage photo = new ExtracteurTexte.PageImage("image/png", png);
+		assertEquals(java.util.List.of(photo), extracteur.pages(png, "image/png"));
+		assertEquals(photo.hashCode(), extracteur.pages(png, "image/png").get(0).hashCode());
+		assertEquals("PageImage[image/png, 2 octets]", photo.toString());
+		assertEquals(1, extracteur.pages(exemple("facture-electricite-octobre.pdf"), "application/pdf").size());
+		assertEquals(ExtracteurTexte.PAGES_MAX, extracteur.pages(pdfSansTexte(5), "application/pdf").size());
+		assertTrue(extracteur.pages(png, "application/pdf").isEmpty());
+		assertTrue(extracteur.pages(png, "text/plain").isEmpty());
+		assertTrue(extracteur.pages(null, "image/png").isEmpty());
+		assertTrue(extracteur.pages(png, null).isEmpty());
+	}
+
 	// Photo : OCR ; OCR sans résultat, PDF abîmé, type inconnu ou fichier absent : aucun texte.
 	@Test
 	void imageEtCasSansTexte() {

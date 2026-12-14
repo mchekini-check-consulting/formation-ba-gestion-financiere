@@ -55,7 +55,16 @@ pointeo:
   # la plateforme (jamais dans helm.yaml ni dans le code) ; sinon par le programme Tesseract, installé
   # dans l'image du backend (Dockerfile). Sans clé ni Tesseract (poste local) : photos et PDF scannés en
   # « Lecture échouée » (saisie à la main) ; les PDF avec texte restent lus normalement.
+  # Avant tout cela, si Azure OpenAI est configuré (facture/lecture/LecteurAzure) : toutes les factures,
+  # PDF compris, sont lues par le modèle GPT déployé dans Azure ; en cas d'échec, lecture ci-dessus.
+  # En local : fichier backend/.env (jamais dans un commit), lu par ./mvnw spring-boot:run (pom.xml).
+  # Sur le cluster : variables injectées par la plateforme, la clé uniquement comme secret.
   ocr:
+    azure:
+      adresse: ${AZURE_OPENAI_ENDPOINT:}
+      deploiement: ${AZURE_OPENAI_DEPLOYMENT:}
+      version-api: ${AZURE_OPENAI_API_VERSION:}
+      cle: ${AZURE_OPENAI_API_KEY:}
     claude:
       cle: ${ANTHROPIC_API_KEY:}
       modele: claude-opus-5-5

@@ -29,6 +29,7 @@ import com.example.gestionfinanciere.dossier.Dossier;
 import com.example.gestionfinanciere.facture.lecture.AnalyseurFacture;
 import com.example.gestionfinanciere.facture.lecture.ExtracteurTexte;
 import com.example.gestionfinanciere.facture.lecture.LanceurLecture;
+import com.example.gestionfinanciere.facture.lecture.LecteurAzure;
 import com.example.gestionfinanciere.facture.lecture.DemandeLecture;
 import com.example.gestionfinanciere.facture.lecture.ResultatLecture;
 import com.example.gestionfinanciere.logging.EvenementMetier;
@@ -200,7 +201,9 @@ class LectureFactureServiceTest {
 	void lanceur() {
 		LectureFactureService lectures = mock(LectureFactureService.class);
 		ExtracteurTexte extracteur = mock(ExtracteurTexte.class);
-		LanceurLecture lanceur = new LanceurLecture(lectures, extracteur);
+		LecteurAzure azure = mock(LecteurAzure.class);
+		when(azure.lire(any())).thenReturn(Optional.empty());
+		LanceurLecture lanceur = new LanceurLecture(lectures, extracteur, azure);
 		FichierFacture pdf = new FichierFacture("edf.pdf", "application/pdf", new byte[] { 1 });
 		FactureALire fichier = new FactureALire(pdf, Facture.Sens.ACHAT, "Boulangerie Martin");
 		when(lectures.factureALire(5L)).thenReturn(Optional.of(fichier));
@@ -228,6 +231,24 @@ class LectureFactureServiceTest {
 		when(lectures.factureALire(7L)).thenReturn(Optional.empty());
 		lanceur.lancer(new DemandeLecture(7L));
 		verify(lectures, never()).enregistrer(org.mockito.ArgumentMatchers.eq(7L), any(), any());
+	}
+
+	// Azure a répondu : son résultat est enregistré, la lecture habituelle n'est pas lancée.
+	@Test
+	void lanceurAvecAzure() {
+		LectureFactureService lectures = mock(LectureFactureService.class);
+		ExtracteurTexte extracteur = mock(ExtracteurTexte.class);
+		LecteurAzure azure = mock(LecteurAzure.class);
+		FactureALire facture = new FactureALire(new FichierFacture("edf.pdf", "application/pdf", new byte[] { 1 }),
+				Facture.Sens.ACHAT, "Boulangerie Martin");
+		ResultatLecture lu = AnalyseurFacture.analyser(EDF);
+		when(lectures.factureALire(5L)).thenReturn(Optional.of(facture));
+		when(azure.lire(facture)).thenReturn(Optional.of(lu));
+
+		new LanceurLecture(lectures, extracteur, azure).lancer(new DemandeLecture(5L));
+
+		verify(lectures).enregistrer(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.eq(lu), any());
+		verify(extracteur, never()).texte(any(), any());
 	}
 
 	// US-54 CA2 : plusieurs taux : « Multiple », détail par taux enregistré puis remplacé à la lecture suivante.
