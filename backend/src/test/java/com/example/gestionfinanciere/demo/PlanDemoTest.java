@@ -55,8 +55,8 @@ class PlanDemoTest {
 	void paiementsEtOperationsLaissees() {
 		Transaction ancien = transaction("bouchon-1", 33, "PRLV SEPA EDF", "EDF", "174.25", Transaction.Sens.SORTIE);
 		Transaction recent = transaction("bouchon-2", 2, "PRLV SEPA EDF", "EDF", "186.40", Transaction.Sens.SORTIE);
-		Transaction client = transaction("bouchon-3", 5, "VIR Restaurant Le Fournil - Facture 0042",
-				"Restaurant Le Fournil", "640.00", Transaction.Sens.ENTREE);
+		Transaction client = transaction("bouchon-3", 5, "VIR Durand Immobilier - Facture 0042",
+				"Durand Immobilier", "640.00", Transaction.Sens.ENTREE);
 		Transaction urssaf = transaction("bouchon-4", 19, "PRLV SEPA URSSAF", "URSSAF", "892.00",
 				Transaction.Sens.SORTIE);
 		Transaction inconnu = transaction("bouchon-5", 7, "VIR divers", "Inconnu", "10.00", Transaction.Sens.ENTREE);
@@ -89,14 +89,14 @@ class PlanDemoTest {
 				new BigDecimal("155.33"), new BigDecimal("31.07"), new BigDecimal("20"), new BigDecimal("186.40"), "606"),
 				achat.informations());
 
-		Transaction traiteur = transaction("bouchon-2", 4, "VIR Traiteur Rousseau - Facture F-107",
-				"Traiteur Rousseau", "1480.00", Transaction.Sens.ENTREE);
+		Transaction traiteur = transaction("bouchon-2", 4, "VIR Rousseau Industrie - Facture F-107",
+				"Rousseau Industrie", "1480.00", Transaction.Sens.ENTREE);
 		PlanDemo.FactureDemo vente = PlanDemo.facture(traiteur).orElseThrow();
 		assertEquals(Facture.Sens.VENTE, vente.sens());
 		assertEquals("F-107", vente.informations().numeroFacture());
 		assertEquals("706", vente.informations().compteContrepartie());
 
-		Transaction sansNumero = transaction("bouchon-3", 4, "VIR Hotel du Parc", "Hotel du Parc", "100.00",
+		Transaction sansNumero = transaction("bouchon-3", 4, "VIR Cabinet Martin Conseil", "Cabinet Martin Conseil", "100.00",
 				Transaction.Sens.ENTREE);
 		assertEquals("V-261205", PlanDemo.facture(sansNumero).orElseThrow().informations().numeroFacture());
 	}
@@ -107,9 +107,9 @@ class PlanDemoTest {
 				new BigDecimal("118.30"), new PlanDemo.Profil("616", BigDecimal.ZERO, "AXA-"));
 		assertEquals(new BigDecimal("118.30"), axa.montantHt());
 		assertEquals(0, axa.montantTva().signum());
-		InformationsFacture farine = PlanDemo.informations("FOURNISSEUR", "Moulins Bertrand", "0142", AUJOURDHUI,
-				new BigDecimal("2450.00"), new PlanDemo.Profil("601", new BigDecimal("5.5"), null));
-		assertEquals(0, farine.montantHt().add(farine.montantTva()).compareTo(farine.montantTtc()));
+		InformationsFacture fournitures = PlanDemo.informations("FOURNISSEUR", "Papeterie Bertrand", "0142", AUJOURDHUI,
+				new BigDecimal("2450.00"), new PlanDemo.Profil("606", new BigDecimal("20"), null));
+		assertEquals(0, fournitures.montantHt().add(fournitures.montantTva()).compareTo(fournitures.montantTtc()));
 		assertEquals("demo-f-2026-014.pdf", PlanDemo.fichier("F-2026-014"));
 	}
 
@@ -124,7 +124,7 @@ class PlanDemoTest {
 		assertFalse(aCompleter.motif().isBlank());
 		assertTrue(autres.stream().anyMatch(f -> f.informations() == null));
 		assertTrue(autres.stream().anyMatch(f -> "Mairie de Lyon".equals(nom(f))));
-		assertTrue(autres.stream().anyMatch(f -> "Moulins Bertrand".equals(nom(f))));
+		assertTrue(autres.stream().anyMatch(f -> "Papeterie Bertrand".equals(nom(f))));
 	}
 
 	@Test
@@ -151,8 +151,8 @@ class PlanDemoTest {
 				Transaction.Sens.SORTIE);
 		Transaction loyerNovembre = transaction("bouchon-2", 17, "VIR Loyer", "SCI Les Halles", "1450.00",
 				Transaction.Sens.SORTIE);
-		Transaction fournil = transaction("bouchon-3", 5, "VIR Restaurant Le Fournil - Facture 0042",
-				"Restaurant Le Fournil", "640.00", Transaction.Sens.ENTREE);
+		Transaction fournil = transaction("bouchon-3", 5, "VIR Durand Immobilier - Facture 0042",
+				"Durand Immobilier", "640.00", Transaction.Sens.ENTREE);
 		Transaction urssaf = transaction("bouchon-4", 19, "PRLV SEPA URSSAF", "URSSAF", "892.00",
 				Transaction.Sens.SORTIE);
 		List<PlanDemo.FactureExistante> factures = List.of(
@@ -160,9 +160,9 @@ class PlanDemoTest {
 						AUJOURDHUI.minusDays(70)),
 				new PlanDemo.FactureExistante(2L, Facture.Sens.ACHAT, "SCI Les Halles", new BigDecimal("1450.00"),
 						AUJOURDHUI.minusDays(20)),
-				new PlanDemo.FactureExistante(3L, Facture.Sens.VENTE, "Restaurant Le Fournil",
+				new PlanDemo.FactureExistante(3L, Facture.Sens.VENTE, "Durand Immobilier",
 						new BigDecimal("640.00"), AUJOURDHUI.minusDays(30)),
-				new PlanDemo.FactureExistante(4L, Facture.Sens.ACHAT, "Moulins Bertrand", new BigDecimal("2450.00"),
+				new PlanDemo.FactureExistante(4L, Facture.Sens.ACHAT, "Papeterie Bertrand", new BigDecimal("2450.00"),
 						AUJOURDHUI.minusDays(60)),
 				new PlanDemo.FactureExistante(5L, Facture.Sens.ACHAT, null, null, null));
 

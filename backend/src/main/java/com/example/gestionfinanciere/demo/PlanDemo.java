@@ -31,7 +31,7 @@ import com.example.gestionfinanciere.facture.lecture.ResultatLecture;
  * bouchon bancaire (US-58), pour que factures et paiements correspondent. Chaque prélèvement d'un fournisseur
  * connu a sa facture d'achat, chaque virement d'un client connu sa facture de vente ; les opérations sont
  * validées sur 401 / 411 (paiement) ou sur leur compte (URSSAF, frais, encaissements). La plus récente
- * opération d'EDF, de Traiteur Rousseau et des encaissements carte reste à valider par le testeur
+ * opération d'EDF, de Rousseau Industrie et des encaissements carte reste à valider par le testeur
  * (US-59 CA2, US-60 CA2, US-30). Quelques factures en plus couvrent les autres statuts (US-51, US-53, US-55).
  */
 final class PlanDemo {
@@ -58,27 +58,27 @@ final class PlanDemo {
 
 	private static final Map<String, Profil> FOURNISSEURS = Map.of(
 			"EDF", new Profil("606", taux("20"), "EDF-"),
-			"Grands Moulins de Paris", new Profil("601", taux("5.5"), "GMP-"),
-			"Metro", new Profil("607", taux("20"), "MET-"),
+			"Fournitures Pro", new Profil("606", taux("20"), "FP-"),
+			"Station Services Express", new Profil("606", taux("20"), "SSE-"),
 			"Orange", new Profil("626", taux("20"), "ORA-"),
 			"SCI Les Halles", new Profil("613", taux("20"), "LOY-"),
 			"AXA", new Profil("616", BigDecimal.ZERO, "AXA-"));
 
 	private static final Map<String, Profil> CLIENTS = Map.of(
-			"Restaurant Le Fournil", new Profil("701", taux("5.5"), "V-"),
-			"Hotel du Parc", new Profil("701", taux("5.5"), "V-"),
-			"Mairie de Saint-Martin", new Profil("706", taux("10"), "V-"),
-			"Traiteur Rousseau", new Profil("706", taux("10"), "V-"));
+			"Durand Immobilier", new Profil("706", taux("20"), "V-"),
+			"Cabinet Martin Conseil", new Profil("706", taux("20"), "V-"),
+			"Mairie de Saint-Martin", new Profil("706", taux("20"), "V-"),
+			"Rousseau Industrie", new Profil("706", taux("20"), "V-"));
 
 	// Opérations sans facture, validées directement sur leur compte.
 	private static final Map<String, DemandeValidation> SANS_FACTURE = Map.of(
 			"URSSAF", new DemandeValidation(ACHAT, "431", BigDecimal.ZERO),
 			"Banque", new DemandeValidation("FRAIS_BANCAIRES", "627", BigDecimal.ZERO),
-			"Encaissements carte bancaire", new DemandeValidation(VENTE, "707", taux("5.5")),
-			"Remise de chèques", new DemandeValidation(VENTE, "707", taux("5.5")));
+			"Encaissements carte bancaire", new DemandeValidation(VENTE, "707", taux("20")),
+			"Remise de chèques", new DemandeValidation(VENTE, "707", taux("20")));
 
 	// Tiers dont l'opération la plus récente reste « à valider » pour le testeur.
-	private static final Set<String> A_VALIDER = Set.of("EDF", "Traiteur Rousseau", "Encaissements carte bancaire");
+	private static final Set<String> A_VALIDER = Set.of("EDF", "Rousseau Industrie", "Encaissements carte bancaire");
 
 	/**
 	 * Une facture du jeu. informations vide : fichier illisible (« Lecture échouée »). statut : statut
@@ -148,7 +148,7 @@ final class PlanDemo {
 		return Optional.ofNullable(SANS_FACTURE.get(t.tiers()));
 	}
 
-	// « VIR Restaurant Le Fournil - Facture 0042 » -> 0042.
+	// « VIR Durand Immobilier - Facture 0042 » -> 0042.
 	static String numeroClient(Transaction t, Profil client) {
 		Matcher numero = NUMERO_DANS_LIBELLE.matcher(t.libelle());
 		return numero.find() ? numero.group(1) : client.prefixe() + t.date().format(AAMMJJ);
@@ -156,16 +156,15 @@ final class PlanDemo {
 
 	// Factures hors banque : non payées (US-59 CA1, US-60 CA1) et autres statuts.
 	static List<FactureDemo> autres(LocalDate aujourdhui) {
-		Profil farine = new Profil("601", taux("5.5"), null);
-		Profil marchandises = new Profil("607", taux("20"), null);
+		Profil fournitures = new Profil("606", taux("20"), null);
 		return List.of(
-				traitee(Facture.Sens.ACHAT, informations(FOURNISSEUR, "Moulins Bertrand", "0142",
-						aujourdhui.minusDays(15), new BigDecimal("2450.00"), farine)),
+				traitee(Facture.Sens.ACHAT, informations(FOURNISSEUR, "Papeterie Bertrand", "0142",
+						aujourdhui.minusDays(15), new BigDecimal("2450.00"), fournitures)),
 				traitee(Facture.Sens.VENTE, informations(CLIENT, "Mairie de Lyon", "F-2026-014",
 						aujourdhui.minusDays(20), new BigDecimal("1440.00"), new Profil("706", taux("20"), null))),
-				new FactureDemo(Facture.Sens.ACHAT, fichier("BN-2211"), aujourdhui.minusDays(6),
-						informations(FOURNISSEUR, "Brasserie du Nord", "BN-2211", aujourdhui.minusDays(6),
-								new BigDecimal("286.80"), marchandises),
+				new FactureDemo(Facture.Sens.ACHAT, fichier("ND-2211"), aujourdhui.minusDays(6),
+						informations(FOURNISSEUR, "Nettoyage du Nord", "ND-2211", aujourdhui.minusDays(6),
+								new BigDecimal("286.80"), new Profil("615", taux("20"), null)),
 						Facture.Statut.RECUE, null, Set.of(ChampFacture.MONTANT_TVA, ChampFacture.COMPTE_CONTREPARTIE)),
 				new FactureDemo(Facture.Sens.ACHAT, fichier("IM-5531"), aujourdhui.minusDays(9),
 						informations(FOURNISSEUR, "Imprimerie Martin", "IM-5531", aujourdhui.minusDays(9),
@@ -179,8 +178,8 @@ final class PlanDemo {
 				new FactureDemo(Facture.Sens.ACHAT, fichier("ticket-illisible"), aujourdhui.minusDays(2), null,
 						Facture.Statut.RECUE, null, Set.of()),
 				new FactureDemo(Facture.Sens.VENTE, fichier("0045"), aujourdhui.minusDays(3),
-						informations(CLIENT, "Café des Arts", "0045", aujourdhui.minusDays(3), new BigDecimal("312.00"),
-								new Profil("701", taux("5.5"), null)),
+						informations(CLIENT, "Atelier des Arts", "0045", aujourdhui.minusDays(3), new BigDecimal("312.00"),
+								new Profil("706", taux("20"), null)),
 						Facture.Statut.RECUE, null, Set.of()));
 	}
 

@@ -17,7 +17,9 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
+import com.example.gestionfinanciere.banque.BouchonPaiementsFactures;
 import com.example.gestionfinanciere.banque.ResultatValidation;
+import com.example.gestionfinanciere.banque.Transaction;
 import com.example.gestionfinanciere.banque.TransactionService;
 import com.example.gestionfinanciere.banque.ValidationOperationService;
 import com.example.gestionfinanciere.compte.Compte;
@@ -137,13 +139,20 @@ public class JeuDemoService {
 
 	private void remplir(Dossier dossier, Compte auteur) {
 		PlanDemo.Plan plan = PlanDemo.plan(LocalDate.ofInstant(horloge.instant(), PARIS),
-				transactions.transactions(dossier));
+				operationsFixes(dossier));
 		long facturesAjoutees = plan.factures().stream().filter(f -> ajouter(dossier, auteur, f)).count();
 		long operations = plan.validations().stream().filter(v -> valider(dossier, auteur, v)).count();
 		int moisRapproches = rapprocher(dossier.getId(), auteur);
 		EvenementMetier.de(EVENEMENT, "rempli").avec(CHAMP_DOSSIER, dossier.getId())
 				.avec("factures", facturesAjoutees).avec("operations", operations)
 				.avec("moisRapproches", moisRapproches).info();
+	}
+
+	// Opérations fixes du bouchon : sans les paiements simulés de vos factures (BouchonPaiementsFactures),
+	// qui sinon recevraient eux aussi une facture de démonstration.
+	List<Transaction> operationsFixes(Dossier dossier) {
+		return transactions.transactions(dossier).stream()
+				.filter(t -> !t.reference().startsWith(BouchonPaiementsFactures.PREFIXE_REFERENCE)).toList();
 	}
 
 	/**
@@ -158,7 +167,7 @@ public class JeuDemoService {
 		Map<Long, LocalDate> dates = PlanDemo.recalages(demos.values().stream()
 				.map(f -> new PlanDemo.FactureExistante(f.getId(), f.getSens(), f.getNomTiers(), f.getMontantTtc(),
 						f.getDateEmission()))
-				.toList(), transactions.transactions(dossier));
+				.toList(), operationsFixes(dossier));
 		int recalees = 0;
 		for (Map.Entry<Long, LocalDate> date : dates.entrySet()) {
 			Facture f = demos.get(date.getKey());
