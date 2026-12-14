@@ -21,37 +21,37 @@
 il_y_a_jours;libelle;tiers;montant;sens
 2;PRLV SEPA EDF - Facture electricite octobre;EDF;186.40;SORTIE
 3;CB Encaissements caisse;Encaissements carte bancaire;1245.60;ENTREE
-5;VIR Restaurant Le Fournil - Facture 0042;Restaurant Le Fournil;640.00;ENTREE
-6;PRLV SEPA Grands Moulins de Paris;Grands Moulins de Paris;1320.75;SORTIE
+5;VIR Durand Immobilier - Facture 0042;Durand Immobilier;640.00;ENTREE
+6;PRLV SEPA Fournitures Pro;Fournitures Pro;1320.75;SORTIE
 8;REMISE CHEQUES;Remise de chèques;385.00;ENTREE
-10;CB Metro Cash & Carry;Metro;412.18;SORTIE
+10;CB Station Services Express - Carburant;Station Services Express;412.18;SORTIE
 12;PRLV SEPA Orange Pro;Orange;54.99;SORTIE
 14;CB Encaissements caisse;Encaissements carte bancaire;1398.20;ENTREE
 17;VIR Loyer local commercial;SCI Les Halles;1450.00;SORTIE
 19;PRLV SEPA URSSAF;URSSAF;892.00;SORTIE
-21;VIR Hotel du Parc - Facture 0039;Hotel du Parc;520.50;ENTREE
+21;VIR Cabinet Martin Conseil - Facture 0039;Cabinet Martin Conseil;520.50;ENTREE
 24;PRLV SEPA Axa Assurance multirisque;AXA;118.30;SORTIE
 27;CB Encaissements caisse;Encaissements carte bancaire;1187.40;ENTREE
 30;FRAIS Tenue de compte;Banque;18.50;SORTIE
 33;PRLV SEPA EDF - Facture electricite septembre;EDF;174.25;SORTIE
-35;PRLV SEPA Grands Moulins de Paris;Grands Moulins de Paris;1288.40;SORTIE
-37;VIR Restaurant Le Fournil - Facture 0036;Restaurant Le Fournil;598.00;ENTREE
+35;PRLV SEPA Fournitures Pro;Fournitures Pro;1288.40;SORTIE
+37;VIR Durand Immobilier - Facture 0036;Durand Immobilier;598.00;ENTREE
 40;CB Encaissements caisse;Encaissements carte bancaire;1302.90;ENTREE
-42;CB Metro Cash & Carry;Metro;376.64;SORTIE
+42;CB Station Services Express - Carburant;Station Services Express;376.64;SORTIE
 44;PRLV SEPA Orange Pro;Orange;54.99;SORTIE
 47;VIR Loyer local commercial;SCI Les Halles;1450.00;SORTIE
 49;PRLV SEPA URSSAF;URSSAF;892.00;SORTIE
 52;REMISE CHEQUES;Remise de chèques;240.00;ENTREE
 55;CB Encaissements caisse;Encaissements carte bancaire;1256.10;ENTREE
-58;VIR Mairie - Buffet fete du village - Facture 0031;Mairie de Saint-Martin;860.00;ENTREE
+58;VIR Mairie de Saint-Martin - Facture 0031;Mairie de Saint-Martin;860.00;ENTREE
 60;FRAIS Tenue de compte;Banque;18.50;SORTIE
 63;PRLV SEPA EDF - Facture electricite aout;EDF;169.80;SORTIE
-65;PRLV SEPA Grands Moulins de Paris;Grands Moulins de Paris;1254.10;SORTIE
+65;PRLV SEPA Fournitures Pro;Fournitures Pro;1254.10;SORTIE
 68;CB Encaissements caisse;Encaissements carte bancaire;1120.75;ENTREE
-71;CB Metro Cash & Carry;Metro;398.22;SORTIE
+71;CB Station Services Express - Carburant;Station Services Express;398.22;SORTIE
 74;PRLV SEPA Orange Pro;Orange;54.99;SORTIE
 77;VIR Loyer local commercial;SCI Les Halles;1450.00;SORTIE
-80;VIR Hotel du Parc - Facture 0028;Hotel du Parc;488.00;ENTREE
+80;VIR Cabinet Martin Conseil - Facture 0028;Cabinet Martin Conseil;488.00;ENTREE
 85;CB Encaissements caisse;Encaissements carte bancaire;1065.30;ENTREE
 # US-25 CA2 : virement de 1 480 € pour la facture F-107 de 1 500 € (« À vérifier », écart de 20 €).
-4;VIR Traiteur Rousseau - Facture F-107;Traiteur Rousseau;1480.00;ENTREE
+4;VIR Rousseau Industrie - Facture F-107;Rousseau Industrie;1480.00;ENTREE

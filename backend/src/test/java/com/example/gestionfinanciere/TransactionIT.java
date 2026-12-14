@@ -295,7 +295,7 @@ class TransactionIT {
 				.header("Authorization", "Bearer " + jeton).GET().build(), HttpResponse.BodyHandlers.ofString());
 		assertThat(balance.statusCode()).isEqualTo(200);
 		assertThat(balance.body()).contains("\"racine\":\"411\"",
-				"\"compte\":\"411RESTAURANT\",\"tiers\":\"Restaurant Le Fournil\"", "\"credit\":640.00",
+				"\"compte\":\"411DURAND\",\"tiers\":\"Durand Immobilier\"", "\"credit\":640.00",
 				"\"soldeCrediteur\":640.00");
 	}
 

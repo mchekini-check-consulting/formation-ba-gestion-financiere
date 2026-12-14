@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 
+import com.example.gestionfinanciere.banque.BouchonPaiementsFactures;
 import com.example.gestionfinanciere.banque.DemandeValidation;
 import com.example.gestionfinanciere.banque.ResultatValidation;
 import com.example.gestionfinanciere.banque.Transaction;
@@ -52,7 +53,7 @@ import com.example.gestionfinanciere.facture.ResultatStatut;
 
 class JeuDemoServiceTest {
 
-	private static final String NOM = "Boulangerie Fleurs Julie";
+	private static final String NOM = "Demo Pointeo";
 	private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 12, 9);
 
 	private final DossierRepository dossiers = mock(DossierRepository.class);
@@ -176,6 +177,22 @@ class JeuDemoServiceTest {
 		verify(rapprochements, never()).pointer(any(), anyLong(), anyString(), anyLong(), eq(false));
 	}
 
+	// Les paiements simulés de vos factures ne reçoivent jamais de facture de démonstration.
+	@Test
+	void operationsFixesSeulement() {
+		Transaction fixe = prelevement("bouchon-1", 2, "EDF", "186.40");
+		Transaction simule = prelevement(BouchonPaiementsFactures.PREFIXE_REFERENCE + 9, 1, "EDF", "50.00");
+		when(transactions.transactions(dossier)).thenReturn(List.of(fixe, simule));
+
+		assertEquals(List.of(fixe), service(NOM).operationsFixes(dossier));
+	}
+
+	// Même préfixe de fichier des deux côtés : les factures du jeu n'ont pas de paiement simulé en double.
+	@Test
+	void memePrefixeQueLeBouchon() {
+		assertEquals(PlanDemo.PREFIXE_FICHIER, BouchonPaiementsFactures.PREFIXE_DEMO);
+	}
+
 	private Facture factureEnBase(long id, String fichier, String tiers, String ttc, int ilYaJours,
 			Facture.Statut statut) {
 		Facture f = mock(Facture.class);
@@ -200,11 +217,11 @@ class JeuDemoServiceTest {
 	void recaleLesFacturesDuJeu() {
 		when(factures.existsByDossierIdAndNomFichierStartingWith(42L, PlanDemo.PREFIXE_FICHIER)).thenReturn(true);
 		Facture edf = factureEnBase(1, "demo-edf-1.pdf", "EDF", "186.40", 40, Facture.Statut.TRAITEE);
-		Facture metro = factureEnBase(2, "demo-met-1.pdf", "Metro", "412.18", 40, Facture.Statut.RECUE);
+		Facture carburant = factureEnBase(2, "demo-sse-1.pdf", "Station Services Express", "412.18", 40, Facture.Statut.RECUE);
 		Facture scan = factureEnBase(3, "facture-scan.png", "EDF", "174.25", 90, Facture.Statut.RECUE);
-		when(factures.findByDossierId(42L)).thenReturn(List.of(edf, metro, scan));
+		when(factures.findByDossierId(42L)).thenReturn(List.of(edf, carburant, scan));
 		when(transactions.transactions(dossier)).thenReturn(List.of(prelevement("bouchon-1", 2, "EDF", "186.40"),
-				prelevement("bouchon-2", 10, "Metro", "412.18"), prelevement("bouchon-3", 33, "EDF", "174.25")));
+				prelevement("bouchon-2", 10, "Station Services Express", "412.18"), prelevement("bouchon-3", 33, "EDF", "174.25")));
 		when(corrections.enregistrer(eq(lucie), eq(42L), anyLong(), any()))
 				.thenReturn(new ResultatCorrection(ResultatCorrection.Issue.ENREGISTREE, null, null));
 		when(corrections.regenerer(lucie, 42L, 1L))

@@ -28,6 +28,8 @@ final class FacturePdf {
 	private static final float HAUT = 780;
 	private static final float INTERLIGNE = 18;
 	private static final float TAILLE = 12;
+	// Entreprise du dossier sur les factures de démonstration (émettrice des ventes, cliente des achats).
+	static final String ENTREPRISE = "Votre entreprise";
 	private static final String MENTION = "Document de démonstration Pointéo, sans valeur comptable";
 
 	private FacturePdf() {
@@ -42,8 +44,8 @@ final class FacturePdf {
 		if (i == null) {
 			return List.of("Ticket de caisse froissé", MENTION);
 		}
-		String emetteur = facture.sens() == Facture.Sens.ACHAT ? i.nomTiers() : "Boulangerie";
-		String destinataire = facture.sens() == Facture.Sens.ACHAT ? "Boulangerie" : i.nomTiers();
+		String emetteur = facture.sens() == Facture.Sens.ACHAT ? i.nomTiers() : ENTREPRISE;
+		String destinataire = facture.sens() == Facture.Sens.ACHAT ? ENTREPRISE : i.nomTiers();
 		return List.of(emetteur, "Facture n° " + i.numeroFacture(), "Date : " + i.dateEmission().format(JJMMAAAA),
 				"Client : " + destinataire, "", "Montant HT : " + euros(i.montantHt()),
 				"TVA " + i.tauxTva().stripTrailingZeros().toPlainString().replace('.', ',') + " % : "
