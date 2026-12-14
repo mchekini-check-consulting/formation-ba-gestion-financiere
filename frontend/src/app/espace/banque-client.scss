@@ -12,7 +12,7 @@ $rouge-fond: var(--color-error-bg);
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 960px;
+  max-width: var(--container-app);
 }
 
 h1 {

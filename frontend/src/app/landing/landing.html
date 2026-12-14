@@ -179,7 +179,7 @@
     @for (tile of tiles[profile()]; track tile.title) {
       <div class="tile">
         <span class="tile__icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" style="stroke: var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h16M4 17.5h9"></path></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">@for (d of icones[tile.icone ?? 'document']; track $index) {<path [attr.d]="d"></path>}</svg>
         </span>
         <h3>{{ tile.title }}</h3>
         <p>{{ tile.text }}</p>
@@ -213,22 +213,22 @@
 <section id="securite" class="security">
   <div class="container section section--stack">
     <div class="section__head">
-      <span class="eyebrow eyebrow--light">Sécurité</span>
+      <span class="eyebrow">Sécurité</span>
       <h2>Des données financières, traitées comme telles.</h2>
     </div>
     <div class="security__grid">
       <div class="security__card">
-        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" style="stroke: var(--color-accent-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"></path></svg>
+        <span class="security__icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"></path></svg></span>
         <h3>Hébergement dans l'Union européenne</h3>
         <p>Vos données et les factures de vos clients restent en Europe.</p>
       </div>
       <div class="security__card">
-        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" style="stroke: var(--color-accent-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg>
+        <span class="security__icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg></span>
         <h3>Fichiers chiffrés</h3>
         <p>Chaque facture déposée est stockée chiffrée.</p>
       </div>
       <div class="security__card">
-        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" style="stroke: var(--color-accent-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+        <span class="security__icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
         <h3>Accès protégé et cloisonné</h3>
         <p>Chaque cabinet ne voit que ses dossiers, chaque client que son entreprise.</p>
       </div>
