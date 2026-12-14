@@ -45,6 +45,7 @@ const EDF: VueFacture = {
     libelleContrepartie: 'Achats de marchandises',
     aVerifier: [],
     aRenseigner: [],
+    parIa: null,
   },
   modification: null,
   ecriture: ECRITURE,

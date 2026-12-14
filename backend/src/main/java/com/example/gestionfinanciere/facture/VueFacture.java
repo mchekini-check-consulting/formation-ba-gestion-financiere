@@ -23,12 +23,14 @@ public record VueFacture(Long id, String nomFichier, String typeFichier, Facture
 	 * US-53 RG2 à RG6 : statut et champs lus. aVerifier : lus avec un doute (RG4, RG5) ; aRenseigner :
 	 * non lus (RG3). Champs vides tant que la lecture est en cours. US-54 CA2 : tauxMultiple (taux
 	 * affiché « Multiple ») et TVA par taux, du plus haut au plus bas. US-55 RG7 : après une lecture
-	 * échouée, champs saisis à la main.
+	 * échouée, champs saisis à la main. parIa : lue par une intelligence artificielle, vide si on ne le
+	 * sait pas.
 	 */
 	public record Lecture(Facture.StatutLecture statut, String typeTiers, String nomTiers, String numeroFacture,
 			LocalDate dateEmission, BigDecimal montantHt, BigDecimal montantTva, BigDecimal tauxTva,
 			boolean tauxMultiple, List<TvaParTaux> detailTva, BigDecimal montantTtc, String compteContrepartie,
-			String libelleContrepartie, List<ChampFacture> aVerifier, List<ChampFacture> aRenseigner) {
+			String libelleContrepartie, List<ChampFacture> aVerifier, List<ChampFacture> aRenseigner,
+			Boolean parIa) {
 	}
 
 	// US-55 RG8 : dernière modification des informations (nom affiché de l'auteur et date).
@@ -56,7 +58,7 @@ public record VueFacture(Long id, String nomFichier, String typeFichier, Facture
 		}
 		if (statut == Facture.StatutLecture.EN_COURS) {
 			return new Lecture(statut, null, null, null, null, null, null, null, false, List.of(), null, null, null,
-					List.of(), List.of());
+					List.of(), List.of(), null);
 		}
 		List<ChampFacture> aVerifier = champsLus.stream().filter(ChampLu::isAVerifier).map(ChampLu::getChamp).sorted()
 				.toList();
@@ -65,7 +67,7 @@ public record VueFacture(Long id, String nomFichier, String typeFichier, Facture
 				facture.isTauxTvaMultiple(), facture.getDetailTva().stream().map(TvaLue::enValeur).toList(),
 				facture.getMontantTtc(), facture.getCompteContrepartie(),
 				facture.getCompteContrepartie() == null ? null : libelleContrepartie, aVerifier,
-				aRenseigner(facture));
+				aRenseigner(facture), facture.getLectureParIa());
 	}
 
 	// US-53 RG3 : champs non renseignés ; le taux d'une facture à plusieurs taux n'en fait pas partie.

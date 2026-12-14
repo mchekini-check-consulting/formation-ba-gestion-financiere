@@ -140,6 +140,13 @@ public final class AnalyseurFacture {
 		return LIBELLES_COMPTES.get(compte);
 	}
 
+	// Comptes proposables (numéro -> libellé) : charges (6..) pour un achat, produits (7..) pour une vente.
+	static Map<String, String> comptesProposables(boolean client) {
+		Map<String, String> comptes = new LinkedHashMap<>(LIBELLES_COMPTES);
+		comptes.keySet().removeIf(compte -> compte.startsWith("7") != client);
+		return comptes;
+	}
+
 	// US-53 : facture fournisseur.
 	public static ResultatLecture analyser(String texte) {
 		return analyser(texte, false, null);

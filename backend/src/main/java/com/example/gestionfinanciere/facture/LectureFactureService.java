@@ -65,7 +65,7 @@ public class LectureFactureService {
 		evenement.avec("sens", facture.getSens());
 		if (resultat.lisible()) {
 			evenement.avec("aVerifier", resultat.aVerifier().size()).avec("aRenseigner", resultat.aRenseigner().size())
-					.avec("tauxMultiple", resultat.tauxMultiple());
+					.avec("tauxMultiple", resultat.tauxMultiple()).avec("parIa", resultat.parIa());
 		}
 		evenement.journaliser(resultat.lisible());
 	}

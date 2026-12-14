@@ -23,10 +23,12 @@ public class LanceurLecture {
 
 	private final LectureFactureService lectures;
 	private final ExtracteurTexte extracteur;
+	private final LecteurAzure azure;
 
-	public LanceurLecture(LectureFactureService lectures, ExtracteurTexte extracteur) {
+	public LanceurLecture(LectureFactureService lectures, ExtracteurTexte extracteur, LecteurAzure azure) {
 		this.lectures = lectures;
 		this.extracteur = extracteur;
+		this.azure = azure;
 	}
 
 	@Async(LectureConfiguration.EXECUTEUR)
@@ -43,16 +45,22 @@ public class LanceurLecture {
 		long debut = System.nanoTime();
 		ResultatLecture resultat;
 		try {
-			FichierFacture fichier = aLire.get().fichier();
-			String texte = extracteur.texte(fichier.contenu(), fichier.typeFichier());
-			// US-54 : facture client, le tiers est le destinataire et la contrepartie un compte de produit.
-			resultat = aLire.get().sens() == Facture.Sens.VENTE
-					? AnalyseurFacture.analyserFactureClient(texte, aLire.get().entrepriseDuDossier())
-					: AnalyseurFacture.analyser(texte);
+			// Azure d'abord ; non configuré ou en échec : lecture habituelle.
+			resultat = azure.lire(aLire.get()).orElseGet(() -> lectureHabituelle(aLire.get()));
 		} catch (RuntimeException e) {
 			resultat = ResultatLecture.illisible();
 		}
 		lectures.enregistrer(factureId, resultat, Duration.ofNanos(System.nanoTime() - debut));
+	}
+
+	private ResultatLecture lectureHabituelle(FactureALire facture) {
+		FichierFacture fichier = facture.fichier();
+		ExtracteurTexte.TexteLu lu = extracteur.texte(fichier.contenu(), fichier.typeFichier());
+		// US-54 : facture client, le tiers est le destinataire et la contrepartie un compte de produit.
+		ResultatLecture resultat = facture.sens() == Facture.Sens.VENTE
+				? AnalyseurFacture.analyserFactureClient(lu.texte(), facture.entrepriseDuDossier())
+				: AnalyseurFacture.analyser(lu.texte());
+		return resultat.avecParIa(lu.parIa());
 	}
 
 }

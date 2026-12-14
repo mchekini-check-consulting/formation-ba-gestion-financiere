@@ -18,6 +18,7 @@ const TICKET: LigneFacture = {
   source: 'DEPOT_CLIENT',
   lecture: null,
   lectureAVerifier: false,
+  lectureParIa: null,
   nomTiers: null,
   dateEmission: null,
   montantTtc: null,
@@ -70,8 +71,8 @@ describe('US-12 Factures d’un dossier', () => {
   it('RG2 et RG3 : fichier, date de dépôt, déposée par, « Reçue », badge « Nouvelle »', async () => {
     const { page } = await afficher('ACHAT', [TICKET, ELECTRICITE]);
     expect(lignes(page)).toEqual([
-      ['ticket-fournitures.jpgNouvelle', '—', '—', '—', '—', '08/11/2026 à 10:05', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
-      ['facture-electricite-octobre.pdf', '—', '—', '—', '—', '05/11/2026 à 10:00', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
+      ['ticket-fournitures.jpgNouvelle', '—', '—', '—', '—', '—', '08/11/2026 à 10:05', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
+      ['facture-electricite-octobre.pdf', '—', '—', '—', '—', '—', '05/11/2026 à 10:00', 'Jean Dupont', 'Dépôt client', 'Reçue', '—', expect.any(String)],
     ]);
     expect(page.querySelectorAll('.badge--nouvelle')).toHaveLength(1);
     // US-13 RG1 : un clic sur le fichier ouvre son aperçu.
@@ -318,28 +319,41 @@ describe('US-12 Factures d’un dossier', () => {
     it('RG6 : statut de la lecture et pastille « À vérifier » dans l’onglet fournisseurs', async () => {
       const { page } = await afficher('ACHAT', [LUE, ECHOUEE]);
       expect(page.querySelector('thead')?.textContent).toContain('Lecture');
-      expect(lignes(page).map((l) => l[9])).toEqual(['LueÀ vérifier', 'Lecture échouée']);
+      expect(lignes(page).map((l) => l[10])).toEqual(['LueÀ vérifier', 'Lecture échouée']);
       expect(page.querySelector('.pastille--lue')).not.toBeNull();
       expect(page.querySelector('.pastille--lecture-echouee')).not.toBeNull();
       expect(page.querySelectorAll('.badge--a-verifier')).toHaveLength(1);
     });
 
+    it('case « Lue par IA » : cochée, décochée, ou tiret si on ne le sait pas', async () => {
+      const { page } = await afficher('ACHAT', [
+        { ...LUE, lectureParIa: true },
+        { ...LUE, id: 8, lectureParIa: false },
+        ECHOUEE,
+      ]);
+      expect(page.querySelector('thead')?.textContent).toContain('Lue par IA');
+      const cellules = Array.from(page.querySelectorAll('td.par-ia'));
+      expect(cellules.map((c) => c.querySelector('input')?.checked)).toEqual([true, false, undefined]);
+      expect(cellules[0].querySelector('input')?.disabled).toBe(true);
+      expect(cellules[2].textContent?.trim()).toBe('—');
+    });
+
     it('US-54 RG1 : statut de la lecture aussi dans l’onglet Factures clients', async () => {
       const { page } = await afficher('VENTE', [{ ...TICKET, lecture: 'LUE', lectureAVerifier: true }]);
       expect(page.querySelector('thead')?.textContent).toContain('Lecture');
-      expect(lignes(page)[0][9]).toBe('LueÀ vérifier');
+      expect(lignes(page)[0][10]).toBe('LueÀ vérifier');
     });
 
     it('RG1 : la liste se met à jour toute seule jusqu’à la fin de la lecture', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { fixture, page } = await afficher('ACHAT', [EN_LECTURE]);
-      expect(lignes(page)[0][9]).toBe('Lecture en cours');
+      expect(lignes(page)[0][10]).toBe('Lecture en cours');
 
       // Échec passager : la liste reste affichée, nouvel essai plus tard.
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS);
       http.expectOne(LISTE).flush('', { status: 503, statusText: 'KO' });
       await fixture.whenStable();
-      expect(lignes(page)[0][9]).toBe('Lecture en cours');
+      expect(lignes(page)[0][10]).toBe('Lecture en cours');
 
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS);
       http.expectOne(LISTE).flush({ factures: [EN_LECTURE] });
@@ -349,7 +363,7 @@ describe('US-12 Factures d’un dossier', () => {
       http.expectOne(LISTE).flush({ factures: [{ ...EN_LECTURE, lecture: 'LUE' }] });
       await fixture.whenStable();
       expect(page.textContent).not.toContain('Chargement…');
-      expect(lignes(page)[0][9]).toBe('Lue');
+      expect(lignes(page)[0][10]).toBe('Lue');
 
       // Plus de lecture en cours : plus d'appel.
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS * 3);
@@ -376,7 +390,7 @@ describe('US-12 Factures d’un dossier', () => {
       select.dispatchEvent(new Event('change'));
       suivi.flush({ factures: [{ ...EN_LECTURE, lecture: 'LUE' }] });
       await fixture.whenStable();
-      expect(lignes(page)[0][9]).toBe('Lecture en cours');
+      expect(lignes(page)[0][10]).toBe('Lecture en cours');
 
       fixture.destroy();
       vi.advanceTimersByTime(DELAI_SUIVI_LECTURE_MS * 3);
@@ -416,6 +430,7 @@ describe('US-52 Importer des factures depuis le dossier', () => {
     source: 'IMPORT_CABINET',
     lecture: null,
     lectureAVerifier: false,
+    lectureParIa: null,
   nomTiers: null,
   dateEmission: null,
   montantTtc: null,

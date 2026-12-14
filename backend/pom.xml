@@ -133,6 +133,8 @@
 						<POINTEO_BOUCHON_BANCAIRE>true</POINTEO_BOUCHON_BANCAIRE>
 						<!-- Emails envoyés au Mailpit de compose.yaml (http://localhost:8025) -->
 						<SMTP_HOST>localhost</SMTP_HOST>
+						<!-- Configuration Azure OpenAI du poste (backend/.env, jamais dans un commit) -->
+						<SPRING_CONFIG_IMPORT>optional:file:.env[.properties]</SPRING_CONFIG_IMPORT>
 					</environmentVariables>
 				</configuration>
 			</plugin>

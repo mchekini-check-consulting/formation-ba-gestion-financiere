@@ -8,6 +8,9 @@
         <span class="traitee">Traitée</span>
       }
     </header>
+    @if (l.parIa !== null) {
+      <label class="muted par-ia"><input type="checkbox" disabled [checked]="l.parIa" /> Lue par IA</label>
+    }
     @if (f.modification; as m) {
       <!-- RG8 -->
       <p class="muted modification">Modifiée par {{ m.par }} le {{ date(m.le) }}</p>

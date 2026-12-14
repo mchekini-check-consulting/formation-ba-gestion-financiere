@@ -168,7 +168,7 @@ class FactureIT {
 
 	private static String sansLecture(String json) {
 		return json.replaceAll("\"lecture\":(null|\"[A-Z_]+\"),\"lectureAVerifier\":(true|false),"
-				+ "\"nomTiers\":(null|\"[^\"]*\"),\"dateEmission\":(null|\"[^\"]*\"),\"montantTtc\":(null|[0-9.]+)", "");
+				+ "\"nomTiers\":(null|\"[^\"]*\"),\"dateEmission\":(null|\"[^\"]*\"),\"montantTtc\":(null|[0-9.]+),\"lectureParIa\":(null|true|false)", "");
 	}
 
 	private static String debut(byte[] contenu, int taille) {

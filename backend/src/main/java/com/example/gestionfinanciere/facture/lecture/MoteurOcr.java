@@ -12,4 +12,9 @@ public interface MoteurOcr {
 	// typeImage : type du fichier (image/png, image/jpeg...).
 	Optional<String> lire(byte[] image, String typeImage);
 
+	// Vrai si l'image est lue par une intelligence artificielle.
+	default boolean parIa() {
+		return false;
+	}
+
 }

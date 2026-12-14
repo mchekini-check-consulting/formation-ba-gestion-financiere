@@ -224,6 +224,7 @@ export class FicheInformations {
       libelleContrepartie: null,
       aVerifier: [],
       aRenseigner: [],
+      parIa: null,
     };
   }
 }

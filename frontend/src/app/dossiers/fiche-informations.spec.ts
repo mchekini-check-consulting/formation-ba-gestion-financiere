@@ -21,6 +21,7 @@ const LECTURE: Lecture = {
   libelleContrepartie: 'Achats non stockés de matières et fournitures',
   aVerifier: ['MONTANT_TTC'],
   aRenseigner: [],
+  parIa: null,
 };
 const EDF: VueFacture = {
   id: 5,
@@ -69,6 +70,15 @@ describe('US-55 Vérifier, corriger et valider les informations d’une facture'
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement, modifiees, validees };
   }
+
+  it('case « Lue par IA » : cochée, décochée, ou absente si on ne le sait pas', async () => {
+    const ia = await afficher({ ...EDF, lecture: { ...LECTURE, parIa: true } });
+    expect(ia.page.querySelector<HTMLInputElement>('.par-ia input')?.checked).toBe(true);
+    expect(ia.page.querySelector('.par-ia')?.textContent).toContain('Lue par IA');
+    const habituelle = await afficher({ ...EDF, lecture: { ...LECTURE, parIa: false } });
+    expect(habituelle.page.querySelector<HTMLInputElement>('.par-ia input')?.checked).toBe(false);
+    expect((await afficher()).page.querySelector('.par-ia')).toBeNull();
+  });
 
   /** RG2 : clic sur le champ « Montant TTC » (« À vérifier ») : fiche en modification. */
   async function modifierTtc(fixture: ComponentFixture<FicheInformations>, page: HTMLElement, planACharger = true) {

@@ -14,17 +14,33 @@ import com.example.gestionfinanciere.facture.ChampFacture;
  * US-53 : ce que la lecture a trouvé. lisible faux : « Lecture échouée » (CA4). confiances : niveau
  * de confiance (0 à 1) de chaque champ lu ; aVerifier : champs lus avec un doute (RG4, RG5). Un champ
  * absent (valeur vide) est « À renseigner » (RG3). US-54 CA2 : detailTva, la TVA par taux quand la
- * facture en porte plusieurs (tauxTva reste vide, « Multiple »).
+ * facture en porte plusieurs (tauxTva reste vide, « Multiple »). parIa : facture lue par une
+ * intelligence artificielle (Azure, Claude), faux pour la lecture habituelle.
  */
 public record ResultatLecture(boolean lisible, String typeTiers, String nomTiers, String numeroFacture,
 		LocalDate dateEmission, BigDecimal montantHt, BigDecimal montantTva, BigDecimal tauxTva,
 		BigDecimal montantTtc, String compteContrepartie, Map<ChampFacture, Double> confiances,
-		Set<ChampFacture> aVerifier, List<TvaParTaux> detailTva) {
+		Set<ChampFacture> aVerifier, List<TvaParTaux> detailTva, boolean parIa) {
 
 	public ResultatLecture {
 		confiances = confiances.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(confiances));
 		aVerifier = aVerifier.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(aVerifier));
 		detailTva = List.copyOf(detailTva);
+	}
+
+	// Lecture habituelle, sans intelligence artificielle.
+	public ResultatLecture(boolean lisible, String typeTiers, String nomTiers, String numeroFacture,
+			LocalDate dateEmission, BigDecimal montantHt, BigDecimal montantTva, BigDecimal tauxTva,
+			BigDecimal montantTtc, String compteContrepartie, Map<ChampFacture, Double> confiances,
+			Set<ChampFacture> aVerifier, List<TvaParTaux> detailTva) {
+		this(lisible, typeTiers, nomTiers, numeroFacture, dateEmission, montantHt, montantTva, tauxTva, montantTtc,
+				compteContrepartie, confiances, aVerifier, detailTva, false);
+	}
+
+	// Même résultat, en indiquant si une intelligence artificielle a lu la facture.
+	public ResultatLecture avecParIa(boolean lueParIa) {
+		return new ResultatLecture(lisible, typeTiers, nomTiers, numeroFacture, dateEmission, montantHt, montantTva,
+				tauxTva, montantTtc, compteContrepartie, confiances, aVerifier, detailTva, lueParIa);
 	}
 
 	// CA4 : rien d'exploitable dans le fichier.

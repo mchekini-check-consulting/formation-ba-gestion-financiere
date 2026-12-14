@@ -35,3 +35,6 @@ build/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+### Clés secrètes du poste local : jamais dans un commit ###
+.env

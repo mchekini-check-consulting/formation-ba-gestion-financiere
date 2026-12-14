@@ -43,6 +43,7 @@ const LECTURE: Lecture = {
   libelleContrepartie: 'Fournitures non stockables',
   aVerifier: ['COMPTE_CONTREPARTIE'],
   aRenseigner: [],
+  parIa: null,
 };
 const FICHIER = '/api/dossiers/42/factures/5/fichier';
 

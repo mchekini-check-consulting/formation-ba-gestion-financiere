@@ -129,6 +129,10 @@ public class Facture {
 	@Column(name = "lecture_a_verifier")
 	private Boolean lectureAVerifier;
 
+	// Lue par une intelligence artificielle ; vide si la facture n'est pas lue ou si on ne le sait pas.
+	@Column(name = "lecture_par_ia")
+	private Boolean lectureParIa;
+
 	// US-53 RG2 : champs lus.
 	@Column(name = "type_tiers")
 	private String typeTiers;
@@ -231,10 +235,12 @@ public class Facture {
 			// US-55 RG7 : aucun champ, tous à saisir à la main.
 			lectureStatut = StatutLecture.ECHOUEE;
 			lectureAVerifier = null;
+			lectureParIa = null;
 			tauxTvaMultiple = null;
 		} else {
 			lectureStatut = StatutLecture.LUE;
 			lectureAVerifier = resultat.aVerifierOuARenseigner();
+			lectureParIa = resultat.parIa();
 			tauxTvaMultiple = resultat.tauxMultiple();
 			resultat.detailTva().forEach(lue -> detailTva.add(new TvaLue(this, lue)));
 		}
@@ -328,6 +334,10 @@ public class Facture {
 
 	public boolean isLectureAVerifier() {
 		return Boolean.TRUE.equals(lectureAVerifier);
+	}
+
+	public Boolean getLectureParIa() {
+		return lectureParIa;
 	}
 
 	public String getTypeTiers() {

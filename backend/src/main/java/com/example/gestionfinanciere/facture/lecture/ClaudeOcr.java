@@ -84,6 +84,11 @@ public class ClaudeOcr implements MoteurOcr {
 		}
 	}
 
+	@Override
+	public boolean parIa() {
+		return true;
+	}
+
 	MessageCreateParams demande(ImageAEnvoyer envoi) {
 		BetaImageBlockParam image = BetaImageBlockParam.builder()
 				.source(BetaBase64ImageSource.builder()

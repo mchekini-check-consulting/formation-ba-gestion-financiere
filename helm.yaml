@@ -90,6 +90,20 @@ applications:
           prod: ""
       - key: KAFKA_TOPIC_FACTURE
         value: facture
+      # Lecture des factures par Azure OpenAI (facture/lecture/LecteurAzure). La clé AZURE_OPENAI_API_KEY
+      # n'est jamais écrite ici : secret injecté par la plateforme. Sans elle, lecture habituelle (Tesseract).
+      # preprod/prod : vide = Azure non utilisé.
+      - key: AZURE_OPENAI_ENDPOINT
+        value:
+          dev: https://pointeo-resource.openai.azure.com/openai/v1
+          qualif: https://pointeo-resource.openai.azure.com/openai/v1
+          preprod: ""
+          prod: ""
+      - key: AZURE_OPENAI_DEPLOYMENT
+        value: {dev: "gpt-4.1", qualif: "gpt-4.1", preprod: "", prod: ""}
+      # Vide = API v1 d'Azure, sans numéro de version.
+      - key: AZURE_OPENAI_API_VERSION
+        value: ""
   - name: gateway
     type: gateway
     # Pas d'image/tag : fourni par la plateforme (petit Traefik autonome),
