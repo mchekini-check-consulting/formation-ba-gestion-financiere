@@ -60,6 +60,8 @@ public class LecteurAzure {
 	private static final BigDecimal MONTANT_MAX = new BigDecimal("9999999999.99");
 	private static final int NOM_MAX = 255;
 	private static final int NUMERO_MAX = 100;
+	// Champ des messages échangés avec Azure.
+	private static final String CONTENU = "content";
 
 	private static final String CONSIGNE = """
 			Tu lis des factures françaises pour un cabinet comptable. Relève les champs demandés sur les images, \
@@ -166,7 +168,7 @@ public class LecteurAzure {
 				LOG.warn("Azure OpenAI : réponse {}, lecture habituelle utilisée", reponse.statusCode());
 				return Optional.empty();
 			}
-			String contenu = json.readTree(reponse.body()).path("choices").path(0).path("message").path("content")
+			String contenu = json.readTree(reponse.body()).path("choices").path(0).path("message").path(CONTENU)
 					.asString("");
 			if (!StringUtils.hasText(contenu)) {
 				LOG.warn("Azure OpenAI : réponse sans contenu, lecture habituelle utilisée");
@@ -198,8 +200,8 @@ public class LecteurAzure {
 			contenu.add(Map.of("type", "image_url", "image_url", Map.of("url", image, "detail", "high")));
 		}
 		return json.writeValueAsString(Map.of("model", deploiement, "messages",
-				List.of(Map.of("role", "system", "content", CONSIGNE.formatted(tiers, comptes)),
-						Map.of("role", "user", "content", contenu)),
+				List.of(Map.of("role", "system", CONTENU, CONSIGNE.formatted(tiers, comptes)),
+						Map.of("role", "user", CONTENU, contenu)),
 				"response_format", json.readTree(FORMAT)));
 	}
 
