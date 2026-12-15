@@ -75,6 +75,16 @@ describe('Landing', () => {
     expect(compiled.textContent).not.toContain('Bientôt disponible');
   });
 
+  it('gives each feature tile its own icon', async () => {
+    await render();
+    const traces = [...compiled.querySelectorAll('.tile__icon svg')].map((svg) =>
+      [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d')).join(' '),
+    );
+    expect(traces.length).toBe(6);
+    expect(traces.every((t) => t.length > 0)).toBe(true);
+    expect(new Set(traces).size).toBe(6);
+  });
+
   it('should list the upcoming modules, without Suivi des temps', async () => {
     await render();
     const cartes = Array.from(compiled.querySelectorAll('.upcoming__card strong')).map((e) => e.textContent?.trim());

@@ -1,3 +1,5 @@
+@use 'sass:list';
+
 $ink: var(--color-ink);
 $ink-2: var(--color-ink-raised);
 $ink-3: var(--color-ink-raised);
@@ -15,6 +17,7 @@ $text-2: var(--color-text-body);
 $text-3: var(--color-text-muted);
 $text-nav: var(--color-text);
 $on-dark: var(--color-text-on-dark);
+
 
 :host {
   display: block;
@@ -299,14 +302,21 @@ h3 {
   }
 }
 
-// Accroche (design « Moderne et vif ») : fond bleuté clair parsemé de points, gros titre dont la fin
-// est en bleu, et aperçu de l'application avec l'état de paiement des factures.
+// Accroche : photo de gratte-ciel éclaircie à gauche par un voile blanc pour que le texte reste
+// lisible, gros titre dont la fin est en bleu, et aperçu de l'application. Seule section avec photo :
+// les suivantes sont sur fond blanc.
 .hero {
   position: relative;
   overflow: hidden;
-  background-color: var(--color-bg);
-  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 14%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--color-surface) 96%, transparent) 0%, color-mix(in srgb, var(--color-surface) 90%, transparent) 45%, color-mix(in srgb, var(--color-surface) 45%, transparent) 100%),
+    url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+
+  @media (max-width: 760px) {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 92%, transparent) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 100%),
+      url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+  }
   border-bottom: 1px solid $line;
 
   &__inner {
@@ -722,7 +732,6 @@ h3 {
     background: $gold;
     color: $paper;
     font-weight: 800;
-    box-shadow: 0 6px 14px color-mix(in srgb, var(--color-primary) 30%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -802,9 +811,9 @@ h3 {
   gap: 12px;
 
   &__icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
     background: var(--color-tint);
     display: flex;
     align-items: center;
@@ -883,8 +892,9 @@ h3 {
 
 // Sécurité
 .security {
-  background: $ink;
-  color: $paper;
+  background: $paper;
+  color: $ink;
+  border-top: 1px solid $line;
 
   &__grid {
     display: grid;
@@ -892,9 +902,18 @@ h3 {
     gap: 20px;
   }
 
+  &__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   &__card {
-    background: $ink-2;
-    border: 1px solid $ink-line;
+    background: var(--color-surface-soft);
+    border: 1px solid $line;
     border-radius: 16px;
     padding: 26px;
     display: flex;
@@ -904,14 +923,14 @@ h3 {
     p {
       font-size: var(--font-size-md);
       line-height: 1.6;
-      color: $on-dark;
+      color: $text-2;
     }
   }
 }
 
 // Tarifs
 .pricing {
-  background: $sand;
+  background: $paper;
   border-top: 1px solid $line;
   border-bottom: 1px solid $line;
 
@@ -1227,7 +1246,7 @@ h3 {
 
 // Pied de page
 .footer {
-  background: $sand;
+  background: $paper;
   border-top: 1px solid $line;
 
   &__inner {
@@ -1324,251 +1343,116 @@ h3 {
 }
 
 // ---------------------------------------------------------------------------
-// Fond « gratte-ciel » sur toute la page
-// La même photo que sur les pages de connexion et de création de compte, fixe
-// derrière toute la page, sous un voile bleu nuit pour que le texte blanc reste
-// lisible. Les cartes (étapes, fonctionnalités, tarifs, FAQ) restent blanches.
+// Touches de couleur. Chaque carte reçoit, selon sa position, une couleur foncée
+// (--c : icône, liseré, numéro) et sa version pâle (--p : fond de l'icône) ;
+// contraste icône / fond >= 3:1. L'accroche et le bandeau final sont en dégradé.
 // ---------------------------------------------------------------------------
-$voile-haut: color-mix(in srgb, var(--color-ink) 70%, transparent);
-$voile-bas: color-mix(in srgb, var(--color-ink) 88%, transparent);
-$verre: color-mix(in srgb, var(--color-surface) 10%, transparent);
-$verre-bord: color-mix(in srgb, var(--color-surface) 24%, transparent);
-$texte-clair: color-mix(in srgb, var(--color-surface) 86%, var(--color-text-on-dark));
-$ombre-texte: 0 2px 24px color-mix(in srgb, var(--color-ink) 55%, transparent);
+$couleurs: (
+  (#1d4ed8, #c9d9fc), // bleu
+  (#047857, #a9e9d0), // vert
+  (#c2410c, #fed2a9), // orange
+  (#6d28d9, #dad0fd), // violet
+  (#be185d, #f9c8e0), // rose
+  (#0e7490, #a8e8f2) // turquoise
+);
+$degrade: linear-gradient(120deg, #1d4ed8 0%, #6d28d9 100%);
 
-:host {
-  position: relative;
-  isolation: isolate;
-  background: $ink; // couleur de secours tant que la photo charge
+.step,
+.tile,
+.security__card,
+.upcoming__card,
+.tier,
+.footer__col {
+  @for $i from 1 through list.length($couleurs) {
+    &:nth-child(#{list.length($couleurs)}n + #{$i}) {
+      --c: #{list.nth(list.nth($couleurs, $i), 1)};
+      --p: #{list.nth(list.nth($couleurs, $i), 2)};
+    }
+  }
 }
 
-:host::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(180deg, $voile-haut 0%, $voile-bas 100%),
-    url('/landing/gratte-ciel.jpg') center / cover no-repeat;
+.step,
+.tile,
+.security__card {
+  border-top: 4px solid var(--c);
+
+  &:hover {
+    border-color: var(--c);
+  }
 }
 
-// Titres et textes posés directement sur la photo : plus grands et en clair.
-h2 {
-  font-size: clamp(30px, 4.4vw, 46px); // échelle : 30 -> 46 px
+.tile__icon,
+.security__icon {
+  color: var(--c);
+  background: var(--p);
 }
 
-.section__head,
-.features__head,
-.faq__head {
-  color: $paper;
-  text-shadow: $ombre-texte;
+.step__num {
+  background: var(--c);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 30%, transparent);
 }
 
-.section__head {
-  max-width: 760px;
-}
-
-.section__lead {
-  font-size: var(--font-size-lg);
-  color: $texte-clair;
+.hero__accent {
+  color: $gold; // si le dégradé n'est pas pris en charge
+  background: $degrade;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .eyebrow {
-  color: $gold-light;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-tint);
 }
 
-// En-tête : bandeau bleu nuit translucide.
-.header {
-  background: color-mix(in srgb, var(--color-ink) 72%, transparent);
-  backdrop-filter: blur(14px);
-  border-bottom-color: $verre-bord;
-}
-
-.brand,
-.brand:hover {
-  color: $paper;
-}
-
-.nav a {
-  color: $texte-clair;
-
-  &:hover {
-    color: $paper;
-  }
-}
-
-.nav-bouton {
-  background: $verre;
-  border-color: $verre-bord;
-  color: $paper;
-}
-
-.btn--outline {
-  background: $verre;
-  color: $paper;
-  border-color: $verre-bord;
-  backdrop-filter: blur(8px);
-
-  &:hover {
-    background: color-mix(in srgb, var(--color-surface) 18%, transparent);
-    border-color: $paper;
-    color: $paper;
-  }
-}
-
-.header__actions .btn--dark {
-  background: $gold;
-
-  &:hover {
-    background: $gold-dark;
-  }
-}
-
-// Accroche.
-.hero {
-  background: none;
-  border-bottom: 0;
-  color: $paper;
-
-  &__inner {
-    padding-top: clamp(64px, 10vw, 128px);
-    padding-bottom: clamp(64px, 10vw, 128px);
-  }
-
-  h1 {
-    font-size: clamp(42px, 6.6vw, 76px); // échelle : 42 -> 76 px
-    text-shadow: $ombre-texte;
-  }
-
-  &__accent {
-    color: $gold-light;
-  }
-
-  &__preview {
-    color: $ink; // l'aperçu de l'application garde son texte foncé
-  }
-
-  &__lead {
-    font-size: clamp(18px, 1.9vw, 22px);
-    color: $texte-clair;
-    text-shadow: $ombre-texte;
-  }
-
-  &__atouts li {
-    font-size: var(--font-size-md);
-    color: $paper;
-  }
-
-  &__login {
-    font-size: var(--font-size-md);
-    color: $texte-clair;
-
-    a {
-      color: $gold-light;
-    }
-  }
-}
-
-.pill {
-  color: $paper;
-  background: $verre;
-  border-color: $verre-bord;
-  box-shadow: none;
-  backdrop-filter: blur(8px);
-
-  &__dot {
-    background: $gold-light;
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent-light) 30%, transparent);
-  }
-}
-
-// « Bientôt dans Pointéo » : boîte en verre dépoli, cartes blanches.
 .upcoming {
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
-  border-color: $verre-bord;
-  backdrop-filter: blur(10px);
-
-  &__intro {
-    color: $paper;
-
-    p {
-      color: $texte-clair;
-    }
-  }
+  background: linear-gradient(135deg, #eef3fe, #f4f0fe);
+  border-color: transparent;
 
   &__card {
     background: $paper;
-    color: $ink;
+    border-left: 4px solid var(--c);
+    box-shadow: var(--shadow-card);
   }
 }
 
-// Sécurité : fond nuit translucide, la photo se devine derrière.
-.security {
-  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+.tier:not(.tier--dark) {
+  border-top: 4px solid var(--c);
 
-  &__card {
-    background: color-mix(in srgb, var(--color-ink-raised) 78%, transparent);
-    border-color: $verre-bord;
-    backdrop-filter: blur(10px);
+  .tier__name {
+    color: var(--c);
   }
 }
 
-// Tarifs : la photo continue, les offres restent sur cartes.
-.pricing {
-  background: none;
-  border-color: $verre-bord;
-
-  &__note {
-    font-size: var(--font-size-md);
-    color: $texte-clair;
-  }
+.tier--dark {
+  background: $degrade;
+  border-color: transparent;
 }
 
-// FAQ : les questions sur une carte blanche.
-.faq__list {
-  background: $paper;
-  color: $ink;
-  border-radius: 20px;
-  padding: 4px 28px;
-  box-shadow: var(--shadow-pop);
+.faq__sign {
+  background: $gold;
+  color: $paper;
 }
 
-.faq__item:last-child {
-  border-bottom: 0;
+.faq__question[aria-expanded='true'] {
+  color: $gold;
 }
 
-.faq__question {
-  font-size: var(--font-size-lg);
+.closing__box {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--color-surface) 18%, transparent) 1px, transparent 1px),
+    $degrade;
+  background-size: 22px 22px, auto;
+  box-shadow: 0 24px 60px color-mix(in srgb, #6d28d9 28%, transparent);
 }
 
-// Pied de page : bandeau nuit, textes clairs.
 .footer {
-  background: color-mix(in srgb, var(--color-ink) 90%, transparent);
-  border-top-color: $verre-bord;
-
-  &__col {
-    strong {
-      color: $gold-light;
-    }
-
-    a {
-      color: $texte-clair;
-
-      &:hover {
-        color: $paper;
-      }
-    }
-  }
-
-  &__link {
-    color: $texte-clair;
-
-    &:hover {
-      color: $paper;
-    }
-  }
+  border-top: 4px solid transparent;
+  border-image: $degrade 1;
 }
 
-.features__head .tabs {
-  text-shadow: none;
+.footer__col strong {
+  color: var(--c);
 }
