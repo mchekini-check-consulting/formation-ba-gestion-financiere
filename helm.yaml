@@ -13,7 +13,7 @@ applications:
     # remplace tout jusqu'à la fin de la ligne.
     tag:
       dev: 70872ea
-      qualif: 2b1a29c
+      qualif: 70872ea
       preprod: ""
       prod: ""
     containerPort: 8080
@@ -125,7 +125,7 @@ applications:
     # remplace tout jusqu'à la fin de la ligne.
     tag:
       dev: fc3e088
-      qualif: 2b1a29c
+      qualif: fc3e088
       preprod: ""
       prod: ""
     containerPort: 8080
